@@ -8,7 +8,7 @@ description: The weekly SEO + AI-visibility loop for one site. Refreshes Search 
 **One site, one page, one approved change per week, with a changelog.** Never mass-produce pages.
 
 ```bash
-P="${CLAUDE_PLUGIN_ROOT}"                    # plugin code (scripts, references). If empty (e.g. Codex), use the folder two levels above this SKILL.md
+P="${CLAUDE_PLUGIN_ROOT}"                    # plugin code (scripts, references). If empty (Codex, or any shell outside a plugin session), use the folder two levels above this SKILL.md
 D="${SEO_KINGDOM_HOME:-$HOME/.seo-kingdom}"  # your data
 S="$D/sites/<domain>"
 ```

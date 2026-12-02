@@ -6,7 +6,7 @@ description: Measures whether AI assistants name, cite, or recommend a site. Run
 # seo-kingdom:ai-visibility
 
 ```bash
-P="${CLAUDE_PLUGIN_ROOT}"                    # plugin code (scripts, references). If empty (e.g. Codex), use the folder two levels above this SKILL.md
+P="${CLAUDE_PLUGIN_ROOT}"                    # plugin code (scripts, references). If empty (Codex, or any shell outside a plugin session), use the folder two levels above this SKILL.md
 D="${SEO_KINGDOM_HOME:-$HOME/.seo-kingdom}"  # your data
 S="$D/sites/<domain>"
 R="$S/runs/$(date +%F)/visibility"
@@ -31,7 +31,7 @@ Running inside Codex: use `anthropic-api` and `openai-api` only. Codex sees the 
 
 ## Steps
 
-1. **Check which keys are set.** The scripts read `OPENAI_API_KEY` / `SEO_OPENAI_MODEL` and `ANTHROPIC_API_KEY` / `SEO_ANTHROPIC_MODEL` from the environment or from `~/.config/seo-kingdom/.env`; a real environment variable wins. Check presence only, e.g. `[ -n "$ANTHROPIC_API_KEY" ] || grep -qs '^ANTHROPIC_API_KEY=' ~/.config/seo-kingdom/.env && echo set` (same for `OPENAI_API_KEY`); a script whose key is missing exits with `... is not set`. Run each API engine whose key is set. If neither is set: in Claude Code, the `claude-code` engine still runs; in Codex, ask the user to add one or both keys to that file themselves. Never print a key, `cat` the .env file, write a key anywhere, or ask the user to paste one into chat.
+1. **Check which keys are set.** The scripts read `OPENAI_API_KEY` / `SEO_OPENAI_MODEL` and `ANTHROPIC_API_KEY` / `SEO_ANTHROPIC_MODEL` from the environment or from `~/.config/seo-kingdom/.env`; a real environment variable wins. Check presence only, e.g. `{ [ -n "$ANTHROPIC_API_KEY" ] || grep -Eqs '^(export )?ANTHROPIC_API_KEY=.+' "${SEO_KINGDOM_CONFIG:-$HOME/.config/seo-kingdom}/.env"; } && echo set` (same for `OPENAI_API_KEY`); a script whose key is missing exits with `... is not set`. Run each API engine whose key is set. If neither is set: in Claude Code, the `claude-code` engine still runs; in Codex, ask the user to add one or both keys to that file themselves (if the file doesn't exist, create it with placeholders as in step 4 of `$P/skills/site-setup/SKILL.md`). Never print a key, `cat` the .env file, write a key anywhere, or ask the user to paste one into chat.
 2. **OpenAI** (if `OPENAI_API_KEY` is set). Run `python3 $P/scripts/openai_visibility.py --site <d> --samples 2`. Use `--samples 1` for a quick check. The model defaults to `$SEO_OPENAI_MODEL` or `gpt-5`; if the user knows the current ChatGPT default model, use that.
 3. **Claude API** (if `ANTHROPIC_API_KEY` is set). Run `uv run $P/scripts/anthropic_visibility.py --site <d> --samples 2`. `--only`, `--model`, `--workers` and `--dry-run` work as for OpenAI; `--max-searches N` caps web searches per question. The model defaults to `$SEO_ANTHROPIC_MODEL` or `claude-opus-5-5`. A refusal or failed search is recorded on the row, not fatal.
 4. **Claude Code** (Claude Code only). Follow `$P/skills/ai-visibility/references/claude-engine.md`: 2 samples per question, a fresh subagent per batch and sample, collected into `$R/claude-code.jsonl` by `collect_agent_answers.py`.

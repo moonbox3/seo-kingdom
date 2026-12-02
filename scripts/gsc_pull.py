@@ -44,7 +44,8 @@ def creds(interactive=False):
             c = None  # `auth`: ignore the stale token and sign in again below
     if not (c and c.valid):
         if not interactive:
-            die("not authorised - run: uv run gsc_pull.py auth")
+            missing = "" if SECRET.exists() else f" (first save your OAuth Desktop client JSON at {SECRET}; see skills/opportunities/references/gsc-setup.md)"
+            die(f'not signed in to Search Console - run: uv run "$P/scripts/gsc_pull.py" auth{missing}')
         if not SECRET.exists():
             die(f"put your OAuth Desktop client JSON at {SECRET} (see skills/opportunities/references/gsc-setup.md)")
         c = InstalledAppFlow.from_client_secrets_file(str(SECRET), SCOPES).run_local_server(port=0)

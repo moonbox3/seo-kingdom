@@ -6,7 +6,7 @@ description: Tests whether a coding agent with no prior context can install and 
 # seo-kingdom:agent-install-test
 
 ```bash
-P="${CLAUDE_PLUGIN_ROOT}"                    # plugin code (scripts, references). If empty (e.g. Codex), use the folder two levels above this SKILL.md
+P="${CLAUDE_PLUGIN_ROOT}"                    # plugin code (scripts, references). If empty (Codex, or any shell outside a plugin session), use the folder two levels above this SKILL.md
 D="${SEO_KINGDOM_HOME:-$HOME/.seo-kingdom}"  # your data
 S="$D/sites/<domain>"
 ```

@@ -6,7 +6,7 @@ description: Mines Google Search Console data for a site into ranked SEO work qu
 # seo-kingdom:opportunities
 
 ```bash
-P="${CLAUDE_PLUGIN_ROOT}"                    # plugin code (scripts, references). If empty (e.g. Codex), use the folder two levels above this SKILL.md
+P="${CLAUDE_PLUGIN_ROOT}"                    # plugin code (scripts, references). If empty (Codex, or any shell outside a plugin session), use the folder two levels above this SKILL.md
 D="${SEO_KINGDOM_HOME:-$HOME/.seo-kingdom}"  # your data
 S="$D/sites/<domain>"
 ```
@@ -17,7 +17,7 @@ Requires `$S/` (see `/seo-kingdom:site-setup`).
 
 1. **Get fresh data.** If the newest folder under `$S/data/gsc/` is more than 6 days old:
    `uv run $P/scripts/gsc_pull.py pull --site <domain>`
-   - If it says it isn't authorised, walk the user through `$P/skills/opportunities/references/gsc-setup.md`. **They** run `auth`, since it opens their Google sign-in.
+   - If it says it isn't authorised or the token expired, follow `$P/skills/opportunities/references/gsc-setup.md`: the user creates the OAuth client if it's missing (part A); you run `auth` and the user signs in to Google in the browser window it opens (part B).
    - Without the API, ask for the UI CSV exports instead (see the fallback in the same file).
 
 2. **Analyse.** Run

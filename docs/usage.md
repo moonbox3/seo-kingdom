@@ -95,42 +95,52 @@ Edit `questions.md` directly whenever your market, use cases or competitors chan
 ## site-setup
 
 ### When to run
-Once per site, before anything else. Other skills point you here when they find no site folder.
+Once per site, before anything else. Ask your agent "set up seo-kingdom for <domain>". Other skills point you here when they find no site folder.
 
 ### What you need first
 - The domain, and ideally that it's a verified property in Search Console.
-- Optional: Search Console API access (see [GSC setup](../skills/opportunities/references/gsc-setup.md)). You run `auth` yourself.
+- `uv` and Python 3.10+. Claude checks them and tells you if something is missing; it doesn't install them.
+- Optional: Search Console API access. Claude runs the commands; you create the Google OAuth client and sign in to Google (see [GSC setup](../skills/opportunities/references/gsc-setup.md)). Without it, Search Console CSV exports work instead.
+- Optional: API keys for the `openai-api` / `anthropic-api` engines, which you paste into `~/.config/seo-kingdom/.env` yourself.
 - Time for an interview. You'll be asked for your positioning, audience, competitors, and dated facts such as prices.
 
 ### What happens, step by step
-1. **Scaffold** (script). `new_site.py` creates `$S/` with `data/gsc`, `data/bing`, `runs`, and copies `site.json`, `profile.md`, `questions.md`, `changelog.md` from the templates, plus an empty `citations.csv`. It never overwrites existing files.
-2. **Fill in `site.json`** (Claude, with you). Domain, Search Console property, brand names and aliases, competitors, sitemap, key URLs (home, pricing, top comparison and use-case pages), profile URLs, `owned_urls`, and `repo` if you want `weekly` to edit your site's source directly. `owned_urls` lists your other properties so an AI citing them counts as **cited**: docs on another domain, app store pages, your GitHub repo, marketplace listings (e.g. `github.com/example/example-app`, `apps.apple.com/app/example`). Claude asks you for them; each entry is matched as part of the cited URL, so keep them specific (a bare `github.com` would count every GitHub citation as yours). `agent_install` is turned on only for products a coding agent would install. To list your Search Console properties, Claude runs `gsc_pull.py properties`.
-3. **Write `profile.md`** (interview; waits for you). Claude works out with you:
+1. **Check prerequisites** (Claude). `uv --version` and `python3 --version`. If either is missing or too old, Claude tells you what to install and stops.
+2. **Scaffold** (script). `new_site.py` creates `$S/` with `data/gsc`, `data/bing`, `runs`, and copies `site.json`, `profile.md`, `questions.md`, `changelog.md` from the templates, plus an empty `citations.csv`. It never overwrites existing files.
+3. **Connect Search Console** (Claude runs it; two steps are yours). If `gsc_pull.py properties` already works, this is skipped. Otherwise you choose API access or the CSV fallback. For the API:
+   - **You** create a Google Cloud project and an OAuth client of type Desktop app, following the console steps Claude gives you, and save the JSON as `~/.config/seo-kingdom/gsc-client-secret.json`. Claude waits, checks the file exists, and runs `chmod 600` on it.
+   - Claude runs `gsc_pull.py auth`, which opens Google sign-in in your browser and waits on a temporary localhost port until **you** finish signing in. Claude never sees your password. The token is saved to `~/.config/seo-kingdom/gsc-token.json`.
+   - Claude runs `gsc_pull.py properties` to confirm it worked and to pick the property for `site.json`.
+4. **API keys** (optional; you paste them). If you want the API visibility engines, Claude creates `~/.config/seo-kingdom/.env` with commented placeholder lines (if it doesn't exist) and sets it to `chmod 600`. You paste your keys into it in your editor. Claude then checks only whether each key is present; it never asks for a key in chat, prints one, or reads the values.
+5. **Fill in `site.json`** (Claude, with you). Domain, Search Console property, brand names and aliases, competitors, sitemap, key URLs (home, pricing, top comparison and use-case pages), profile URLs, `owned_urls`, and `repo` if you want `weekly` to edit your site's source directly. `owned_urls` lists your other properties so an AI citing them counts as **cited**: docs on another domain, app store pages, your GitHub repo, marketplace listings (e.g. `github.com/example/example-app`, `apps.apple.com/app/example`). Claude asks you for them; each entry is matched as part of the cited URL, so keep them specific (a bare `github.com` would count every GitHub citation as yours). `agent_install` is turned on only for products a coding agent would install. The Search Console property comes from the `properties` output in step 3.
+6. **Write `profile.md`** (interview; waits for you). Claude works out with you:
    - one sentence: "<Name> is a <category> that <job> for <who>." It pushes back on slogans like "reimagine" or "all-in-one".
    - who it is for, and who it is not for
    - facts: prices, plan limits, integrations, each with `(as of YYYY-MM)`, from you or your live pricing page
    - proof points only you have (benchmarks, survey data, time saved), each dated
    - honest tradeoffs: when each competitor genuinely wins
    Anything you don't know is written as `[NEEDS FACT]`. Claude never fills facts in itself.
-4. **Write `questions.md`** (Claude drafts; waits for you to edit). See [the tracked questions](#the-tracked-questions-explained). If GSC data is available, this step runs `/seo-kingdom:opportunities` first.
-5. **AI access check** (script). Only against a site you own or are authorised to test. `ai_access_check.py --expect '<price string>'` checks your key URLs for robots.txt blocks, bot walls, pages that are empty until JavaScript runs, missing semantic tags, the expected price missing from raw HTML, and missing "updated" dates. Claude reports the findings and may suggest a dedicated technical SEO tool for a deeper audit.
-6. **Optional `llms.txt`** (Claude; only if you want one). Drafted from `profile.md` and `key_urls`. The skill tells you the evidence it helps is thin. Written into `repo` if set, otherwise printed.
-7. **Suggests a baseline**: run `/seo-kingdom:ai-visibility <domain>` now.
+7. **Write `questions.md`** (Claude drafts; waits for you to edit). See [the tracked questions](#the-tracked-questions-explained). If GSC data is available, this step runs `/seo-kingdom:opportunities` first.
+8. **AI access check** (script). Only against a site you own or are authorised to test. `ai_access_check.py --expect '<price string>'` checks your key URLs for robots.txt blocks, bot walls, pages that are empty until JavaScript runs, missing semantic tags, the expected price missing from raw HTML, and missing "updated" dates. Claude reports the findings and may suggest a dedicated technical SEO tool for a deeper audit.
+9. **Optional `llms.txt`** (Claude; only if you want one). Drafted from `profile.md` and `key_urls`. The skill tells you the evidence it helps is thin. Written into `repo` if set, otherwise printed.
+10. **Suggests a baseline**: run `/seo-kingdom:ai-visibility <domain>` now.
 
 ### What it writes
 - `$S/site.json`, `$S/profile.md`, `$S/questions.md`, `$S/changelog.md`, `$S/citations.csv`, `$S/data/gsc/`, `$S/data/bing/`, `$S/runs/`
 - `$S/runs/<date>/ai-access.md` and `ai-access.json`
 - `llms.txt` in your `repo`, only if you asked for it
-- if step 4 ran opportunities: `$S/data/gsc/<date>/*.csv` and `$S/runs/<date>/opportunities.md/.json`
+- outside the site folder, in `~/.config/seo-kingdom/`: `gsc-token.json` (written by `auth`) and a placeholder `.env` (only if you wanted API keys and it didn't exist)
+- if step 7 ran opportunities: `$S/data/gsc/<date>/*.csv` and `$S/runs/<date>/opportunities.md/.json`
 
 ### What it sends outside your machine
-- Search Console API calls (read-only scope), if connected.
+- Search Console API calls (read-only scope), if connected, including the Google sign-in and token exchange during `auth`.
 - `ai_access_check.py` fetches `robots.txt`, `llms.txt` and each key URL from your site: once with a normal browser user agent and once each as GPTBot, ClaudeBot and PerplexityBot. A UA spoof only approximates what the real crawlers see, so a 403 is a strong signal and a 200 a weak one.
 - Claude may fetch your live pricing page to confirm facts.
 
 ### What it never does
 - Never invents facts for `profile.md`.
 - Never stores API keys or OAuth tokens in the site folder.
+- Never asks for, reads, or prints your Google password or API key values.
 - Never overwrites existing site files during scaffolding.
 
 ## opportunities
@@ -140,10 +150,10 @@ Weekly (`weekly` calls its first two steps), or on its own when you want to see 
 
 ### What you need first
 - The site folder.
-- Search Console data: either API access (`gsc_pull.py auth` done once by you) or UI CSV exports placed in `$S/data/gsc/<YYYY-MM-DD>/`.
+- Search Console data: either API access (set up once during site-setup) or UI CSV exports placed in `$S/data/gsc/<YYYY-MM-DD>/`.
 
 ### What happens, step by step
-1. **Get fresh data** (script). If the newest folder in `data/gsc/` is more than 6 days old, `gsc_pull.py pull` downloads 16 months of queries, pages, and query+page pairs, plus the last 28 days and the 28 days before that per page. If it isn't authorised, Claude walks you through the setup guide and **you** run `auth`. Without the API, Claude asks you for the CSV exports: `Queries.csv` and `Pages.csv` for the last 16 months, the last 28 days' `Pages.csv` saved as `pages_recent.csv`, and the 28 days before that saved as `pages_prior.csv` (the same file names the API pull writes).
+1. **Get fresh data** (script). If the newest folder in `data/gsc/` is more than 6 days old, `gsc_pull.py pull` downloads 16 months of queries, pages, and query+page pairs, plus the last 28 days and the 28 days before that per page. If it isn't authorised, Claude follows the setup guide: you create the OAuth client if needed, Claude runs `auth`, and **you** sign in to Google in the browser window it opens. Without the API, Claude asks you for the CSV exports: `Queries.csv` and `Pages.csv` for the last 16 months, the last 28 days' `Pages.csv` saved as `pages_recent.csv`, and the 28 days before that saved as `pages_prior.csv` (the same file names the API pull writes).
 2. **Analyse** (script). `opportunities.py --sitemap` builds 8 tables:
    1. CTR gaps: many impressions, CTR well below normal for the position
    2. long questions (8+ words)
@@ -345,11 +355,11 @@ The subagent reads your public docs and installs packages from public registries
 ## Troubleshooting
 
 - **"no site folder at …"**: run `/seo-kingdom:site-setup <domain>` first. Check `SEO_KINGDOM_HOME` if you moved your data.
-- **"OPENAI_API_KEY is not set" / "ANTHROPIC_API_KEY is not set"**: that engine is skipped. Add the key to `~/.config/seo-kingdom/.env` yourself (then `chmod 600`) or export it. In Claude Code, `claude-code` still runs without either key.
+- **"OPENAI_API_KEY is not set" / "ANTHROPIC_API_KEY is not set"**: that engine is skipped. Paste the key into `~/.config/seo-kingdom/.env` yourself (your agent can create the file with placeholders and `chmod 600` it) or export it. In Claude Code, `claude-code` still runs without either key.
 - **anthropic-api "authentication failed (401)" or "permission denied (403)"**: the script stops calling after the first one and records the error on every row. Check the key. A 404 usually means the model name in `SEO_ANTHROPIC_MODEL` or `--model` is wrong.
 - **Engine errors show as "missing"**: an answer with an error is scored missing and listed under Errors in `summary.md`. Check that section before reading a drop as real.
-- **"not authorised - run: uv run gsc_pull.py auth"**: run `auth` yourself; it opens Google sign-in in your browser.
-- **"the Search Console token … expired or was revoked"** (often after a week): if your OAuth consent screen is in "Testing", Google expires the refresh token after 7 days. Re-run `uv run "$P/scripts/gsc_pull.py" auth` yourself (it ignores the stale token and opens Google sign-in), and publish the app (it can stay unverified for personal use) to stop the 7-day expiry.
+- **"not authorised - run: uv run gsc_pull.py auth"**: ask your agent to connect Search Console. It runs `auth`, which opens Google sign-in in your browser; you sign in.
+- **"the Search Console token … expired or was revoked"** (often after a week): if your OAuth consent screen is in "Testing", Google expires the refresh token after 7 days. Ask your agent to re-run `uv run "$P/scripts/gsc_pull.py" auth` (it ignores the stale token and opens Google sign-in for you), and publish the app (it can stay unverified for personal use) to stop the 7-day expiry.
 - **No API access to Search Console**: export Performance → Search results → Export → CSV into `$S/data/gsc/<YYYY-MM-DD>/`: `Queries.csv` and `Pages.csv` for the last 16 months, the last 28 days' `Pages.csv` saved as `pages_recent.csv` (`weekly` measures last week's change from it), and the 28 days before that saved as `pages_prior.csv`. See the fallback in the [GSC setup](../skills/opportunities/references/gsc-setup.md). Without a query-by-page file you lose the per-page query breakdown and the internal-link suggestions.
 - **"Engines ran different sample counts"** in `summary.md`: one engine ran fewer samples (e.g. `--samples 1`, or a `claude-code` sample left out), so its rate tends to be lower. Re-run it with 2 samples before comparing rates.
 - **"no GSC data"** from opportunities: neither a pull nor CSV exports exist yet; see the two items above.

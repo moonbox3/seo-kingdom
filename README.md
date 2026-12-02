@@ -2,6 +2,27 @@
 
 A plugin for **Claude Code** and **Codex** that runs a weekly SEO and AI-visibility loop across one or more sites. It mines Google Search Console for work, checks whether AI assistants name, cite or recommend you, picks one page to improve each week, and keeps a changelog so you can measure the result.
 
+## For AI agents
+
+If you were asked to "install seo-kingdom" or "set up seo-kingdom for <domain>":
+
+1. **Know your tool.** You are running in Claude Code or Codex. If unsure: `CLAUDECODE=1` in your shell means Claude Code.
+2. **Check prerequisites first:** `uv --version`, `python3 --version` (3.10+), and `claude --version` or `codex --version` (Codex CLI 0.169+). If anything is missing or too old, tell the user what to install and stop. Don't install system tools yourself.
+3. **Install** (skip if the seo-kingdom skills are already available to you):
+   - Claude Code: `claude plugin marketplace add moonbox3/seo-kingdom && claude plugin install seo-kingdom@seo-kingdom`
+   - Codex: `codex plugin marketplace add moonbox3/seo-kingdom && codex plugin add seo-kingdom@seo-kingdom`
+   - From a local checkout: use the checkout's path instead of `moonbox3/seo-kingdom`.
+4. **Stop after installing.** Skills load only in a new session. Tell the user to start a new session and ask again ("set up seo-kingdom for <domain>"). Don't try to run the skills in this session.
+5. **Set up the site:** run the site-setup skill (`/seo-kingdom:site-setup <domain>` in Claude Code; in Codex, the seo-kingdom `site-setup` skill). It tells you every command to run.
+6. **Hand over exactly three steps**, stop, and wait for the user on each:
+   - creating a Google Cloud OAuth Desktop client and saving its JSON to `~/.config/seo-kingdom/gsc-client-secret.json` (give them the console steps in [GSC setup](skills/opportunities/references/gsc-setup.md); you then check the file and `chmod 600` it);
+   - signing in to Google in the browser window that `gsc_pull.py auth` opens (you run the command; it blocks until they finish);
+   - pasting API keys into `~/.config/seo-kingdom/.env` (only if they want an API visibility engine; you create the file with commented placeholders and they paste the values).
+7. **Never handle secrets.** Don't ask for, read, print or write a password or API key value. Check key presence only.
+8. **Paths:** per-site data in `~/.seo-kingdom/sites/<domain>/` (`SEO_KINGDOM_HOME` overrides `~/.seo-kingdom`); credentials in `~/.config/seo-kingdom/` (`SEO_KINGDOM_CONFIG` overrides). Never put credentials in the data folder or a repo.
+9. **Codex sandbox:** the scripts call Google, OpenAI and Anthropic, and `auth` listens on a localhost port for Google's redirect. If the sandbox blocks that, request approval for the command; don't work around it.
+10. No Search Console API access? site-setup falls back to CSV exports the user downloads.
+
 ## Skills
 
 For what each skill does step by step, and how the tracked questions are used, see [docs/usage.md](docs/usage.md).
@@ -63,31 +84,28 @@ Start a new Codex session after installing or updating. The scripts call Search 
 
 ## Quickstart
 
-Steps 1–2 run in your terminal, once. Steps 3–5 are typed into a Claude Code or Codex session.
+Install the plugin (see [Install](#install)) and start a new session. Then ask your agent:
 
-1. **Search Console** (recommended). Create an OAuth client by following [GSC setup](skills/opportunities/references/gsc-setup.md), then sign in yourself. The command opens Google's sign-in in your browser; the agent never handles your Google password:
+> set up seo-kingdom for example.com
 
-   Claude Code:
+You can also ask it to "install seo-kingdom" first; it follows [For AI agents](#for-ai-agents).
 
-   ```bash
-   uv run "$(ls -d ~/.claude/plugins/cache/seo-kingdom/seo-kingdom/*/ | sort -V | tail -1)scripts/gsc_pull.py" auth
-   ```
+The agent runs `/seo-kingdom:site-setup` (in Codex, the `site-setup` skill), which:
 
-   Codex:
+- checks `uv` and Python, and creates your site folder
+- connects Search Console: runs the sign-in command, then lists your properties to pick the right one
+- creates `~/.config/seo-kingdom/.env` with placeholder lines, if you want the API visibility engines
+- interviews you about your product, who it's for and not for, competitors and dated facts, then writes `profile.md`, about 30 tracked buyer questions (you edit the list), and `site.json`
+- checks that AI crawlers can read your pages
+- suggests a baseline run of `/seo-kingdom:ai-visibility <domain>`
 
-   ```bash
-   uv run "$(ls -d ~/.codex/plugins/cache/seo-kingdom/seo-kingdom/*/ | sort -V | tail -1)scripts/gsc_pull.py" auth
-   ```
+You'll be asked to do three things yourself, because they need your own accounts:
 
-   Your site must already be a verified property in Search Console. No API access? The skills can work from the CSV exports instead (see the fallback in the setup guide).
+1. **Create a Google OAuth client.** In the Google Cloud console, enable the Search Console API and create an OAuth client of type Desktop app, then save its JSON as `~/.config/seo-kingdom/gsc-client-secret.json`. The agent gives you the exact steps (also in [GSC setup](skills/opportunities/references/gsc-setup.md)). Your site must already be a verified property in Search Console. No API access? The skills can work from Search Console's CSV exports instead.
+2. **Sign in to Google** in the browser window that opens. The agent never sees your password.
+3. **Paste API keys** (optional) into `~/.config/seo-kingdom/.env`: `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or both. Each is a paid API; optionally override the models with `SEO_OPENAI_MODEL` / `SEO_ANTHROPIC_MODEL` (defaults `gpt-5` / `claude-opus-5-5`). Exported environment variables take priority over the file. Neither key is needed for the `claude-code` engine inside Claude Code; in Codex, set at least one. Never paste a key into the chat.
 
-2. **API keys** (optional, for the API visibility engines). Depending on which engines you want, put `OPENAI_API_KEY=...`, `ANTHROPIC_API_KEY=...`, or both in `~/.config/seo-kingdom/.env` (each is a paid API; optionally override the models with `SEO_OPENAI_MODEL=...` / `SEO_ANTHROPIC_MODEL=...`, defaults `gpt-5` / `claude-opus-5-5`), then `chmod 600 ~/.config/seo-kingdom/.env`. Exported environment variables take priority over the file. Neither key is required to use the `claude-code` engine inside Claude Code.
-
-3. **`/seo-kingdom:site-setup <domain>`**: an interview. The agent asks about your product, who it's for and not for, competitors and dated facts, then writes `profile.md`, about 30 tracked buyer questions, and `site.json`, connects Search Console, and checks that AI crawlers can read your pages. Set `repo` in `site.json` to your site's source checkout if you want the weekly loop to edit pages for you.
-
-4. **`/seo-kingdom:ai-visibility <domain>`**: records a baseline of whether AI assistants recommend, cite, name or miss you.
-
-5. **Each week: `/seo-kingdom:weekly <domain>`.** See below.
+Set `repo` in `site.json` to your site's source checkout if you want the weekly loop to edit pages for you. After setup, run **`/seo-kingdom:weekly <domain>` each week** (see below).
 
 ## A typical week
 
@@ -112,18 +130,26 @@ Code runs from the installed plugin folder. Your per-site data lives outside it:
 
 Set `SEO_KINGDOM_HOME` to use a different data folder. Credentials (GSC OAuth client and token, `.env`) live in `~/.config/seo-kingdom/`, never in the data folder or the repo; set `SEO_KINGDOM_CONFIG` to use a different credentials folder.
 
-### Running scripts yourself
+<details>
+<summary>Running scripts yourself (optional)</summary>
 
-The skills run the scripts for you. To run one by hand (the Search Console sign-in, for example), set `P` to the installed plugin folder for your tool, or to your checkout if you cloned the repo:
+The skills run the scripts for you. To run one by hand, set `P` to the installed plugin folder for your tool, or to your checkout if you cloned the repo:
 
 ```bash
-P="$(ls -d ~/.claude/plugins/cache/seo-kingdom/seo-kingdom/*/ | sort -V | tail -1)"   # Claude Code
+P="$(ls -d "${CLAUDE_CONFIG_DIR:-$HOME/.claude}"/plugins/cache/seo-kingdom/seo-kingdom/*/ | sort -V | tail -1)"   # Claude Code
 ```
 ```bash
-P="$(ls -d ~/.codex/plugins/cache/seo-kingdom/seo-kingdom/*/ | sort -V | tail -1)"    # Codex
+P="$(ls -d "${CODEX_HOME:-$HOME/.codex}"/plugins/cache/seo-kingdom/seo-kingdom/*/ | sort -V | tail -1)"    # Codex
 ```
 
-Then run, for example, `uv run "$P/scripts/gsc_pull.py" properties`.
+Then run, for example:
+
+```bash
+uv run "$P/scripts/gsc_pull.py" auth         # Google sign-in in your browser; waits until you finish
+uv run "$P/scripts/gsc_pull.py" properties   # list the Search Console properties you can see
+```
+
+</details>
 
 ## Local development
 
