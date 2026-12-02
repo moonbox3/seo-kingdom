@@ -25,6 +25,7 @@ FIELDS = ["query", "page", "clicks", "impressions", "ctr", "position"]
 
 
 def creds(interactive=False):
+    from google.auth.exceptions import RefreshError
     from google.auth.transport.requests import Request
     from google.oauth2.credentials import Credentials
     from google_auth_oauthlib.flow import InstalledAppFlow
@@ -33,13 +34,20 @@ def creds(interactive=False):
     if c and c.valid:
         return c
     if c and c.expired and c.refresh_token:
-        c.refresh(Request())
-    elif interactive:
+        try:
+            c.refresh(Request())
+        except RefreshError:
+            if not interactive:
+                die(f"the Search Console token in {TOKEN} expired or was revoked - re-run: "
+                    'uv run "$P/scripts/gsc_pull.py" auth . If the OAuth consent screen is in "Testing", '
+                    "Google expires the token after 7 days; publish the app to stop that.")
+            c = None  # `auth`: ignore the stale token and sign in again below
+    if not (c and c.valid):
+        if not interactive:
+            die("not authorised - run: uv run gsc_pull.py auth")
         if not SECRET.exists():
             die(f"put your OAuth Desktop client JSON at {SECRET} (see skills/opportunities/references/gsc-setup.md)")
         c = InstalledAppFlow.from_client_secrets_file(str(SECRET), SCOPES).run_local_server(port=0)
-    else:
-        die("not authorised - run: uv run gsc_pull.py auth")
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
     TOKEN.write_text(c.to_json())
     TOKEN.chmod(0o600)

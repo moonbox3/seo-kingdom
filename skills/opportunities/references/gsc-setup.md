@@ -23,4 +23,9 @@
 Notes
 - The scope is read-only. The API cannot press "Request indexing" in URL Inspection (that's only available in the UI), so the weekly loop asks you to do it.
 - If the consent screen stays in "Testing", Google expires the refresh token after 7 days and you re-run `auth`. Publish the app (it can stay unverified for personal use) to avoid that.
-- **CSV fallback:** without the API, export Performance → Search results → Export → CSV. Drop `Queries.csv` and `Pages.csv` into `~/.seo-kingdom/sites/<domain>/data/gsc/<YYYY-MM-DD>/` (or `$SEO_KINGDOM_HOME/sites/...` if you set it). Without `query_page.csv` you lose the per-page query breakdown and the internal-link suggestions.
+- **CSV fallback:** without the API, export from Performance → Search results → Export → CSV, three times, into one folder `~/.seo-kingdom/sites/<domain>/data/gsc/<YYYY-MM-DD>/` (or `$SEO_KINGDOM_HOME/sites/...` if you set it):
+  1. Date **Last 16 months**: keep `Queries.csv` and `Pages.csv` as they are.
+  2. Date **Last 28 days**: save its `Pages.csv` as `pages_recent.csv`. The weekly loop measures last week's change from this file, and the decay table uses it.
+  3. Date **Custom**, the 28 days just before that window: save its `Pages.csv` as `pages_prior.csv` (decay table only).
+
+  These are the same files `gsc_pull.py pull` writes. Without `query_page.csv` you lose the per-page query breakdown and the internal-link suggestions.

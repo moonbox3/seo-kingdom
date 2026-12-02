@@ -17,7 +17,8 @@ S="$D/sites/<domain>"
 
 1. **Scaffold.** `python3 $P/scripts/new_site.py --site <domain>`. It never overwrites existing files.
 
-2. **Fill in `site.json`.** Fields: domain, `gsc_property` (`sc-domain:<domain>` or the URL-prefix form), brand names and aliases, competitors, sitemap, `key_urls` (home, pricing, top comparison and use-case pages), the profile URLs, and `repo` (local path to the site's source, if the user has one; then the weekly loop can edit the site directly). Turn `agent_install` on only for products a coding agent would install.
+2. **Fill in `site.json`.** Fields: domain, `gsc_property` (`sc-domain:<domain>` or the URL-prefix form), brand names and aliases, competitors, sitemap, `key_urls` (home, pricing, top comparison and use-case pages), the profile URLs, `owned_urls` (see below), and `repo` (local path to the site's source, if the user has one; then the weekly loop can edit the site directly). Turn `agent_install` on only for products a coding agent would install.
+   - `owned_urls`: other URLs that are the user's own, so an AI citing them counts as **cited** (the domain and its subdomains already count). Matched as a substring of the cited URL, e.g. `docs.example.dev`, `github.com/example/example-app`, `apps.apple.com/app/example`, `marketplace.visualstudio.com/items?itemName=example.app`. Ask the user for their docs on another domain, app store pages, GitHub repo and marketplace listings. Keep entries specific: a bare `github.com` would count every GitHub citation as theirs.
    - To list the user's GSC properties: `uv run $P/scripts/gsc_pull.py properties`. If auth isn't set up yet, follow `$P/skills/opportunities/references/gsc-setup.md`.
 
 3. **Write the positioning profile (`profile.md`)** with the user:

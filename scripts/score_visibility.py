@@ -141,12 +141,17 @@ def main():
     buyer_ids = sorted({r["question_id"] for r in scored if r["kind"] == "buyer"})
     qtext = {r["question_id"]: r["question"] for r in scored}
 
+    per_q = Counter((r["engine"], r["question_id"]) for r in scored)  # answers (samples) per question
+
     summary_rows = []
     for e in engines:
         asked = [q for q in buyer_ids if (e, q) in best]  # only questions this engine actually ran
         c = Counter(best[(e, q)] for q in asked)
+        n = sorted({per_q[(e, q)] for q in asked}) or [0]
         summary_rows.append({"engine": e, **{k: c.get(k, 0) for k in RANK}, "total": len(asked),
+                             "samples": str(n[0]) if len(n) == 1 else f"{n[0]}-{n[-1]}",
                              "visible": f"{(len(asked) - c.get('missing', 0)) / max(1, len(asked)):.0%}"})
+    mixed = len({s["samples"] for s in summary_rows}) > 1
 
     grid = []
     for q in sorted({r["question_id"] for r in scored}):
@@ -179,7 +184,10 @@ def main():
     md = [f"# AI visibility — {cfg['domain']} — {a.date}\n",
           f"Engines: {', '.join(engines)}. Previous run: {prev_date or 'none'}.\n",
           "## Buyer questions, best status per engine\n",
-          md_table(summary_rows, ["engine", "recommended", "cited", "named", "missing", "total", "visible"]),
+          "`samples` = answers per question; each question's best answer counts, so more samples "
+          "can only raise the rate.\n",
+          md_table(summary_rows, ["engine", "recommended", "cited", "named", "missing", "total", "samples", "visible"]),
+          *(["⚠ Engines ran different sample counts; their rates aren't directly comparable.\n"] if mixed else []),
           "## Per question (↑/↓ vs previous run)\n", md_table(grid, ["id", "question", *engines]),
           "## Changes since last run\n", md_table(changes, ["engine", "id", "was", "now"]),
           "## Share of voice (buyer answers that mention each)\n",
@@ -201,7 +209,9 @@ def main():
     print(vdir / "summary.md")
     for s in summary_rows:
         print(f"  {s['engine']}: rec={s['recommended']} cited={s['cited']} named={s['named']} "
-              f"missing={s['missing']} / {s['total']}")
+              f"missing={s['missing']} / {s['total']}  samples={s['samples']} visible={s['visible']}")
+    if mixed:
+        print("  warning: engines ran different sample counts; rates aren't directly comparable")
     if pending:
         print(f"  {len(pending)} answers waiting for a judgment -> {jf}")
 

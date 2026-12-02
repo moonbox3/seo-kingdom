@@ -67,7 +67,7 @@ It then adds 4–8 branded prompts. The template starts you with four: price, yo
 
 ### Why about 30
 
-The skill and template say "about 30" and don't give a reason. What the repo does make clear is the trade-off: the list has to cover your category, your use cases and each competitor, and every question is asked once per sample per API engine on every run, so each extra question adds cost (see [Costs and time](#costs-and-time)).
+The skill and template say "about 30" and don't give a reason. What the repo does make clear is the trade-off: the list has to cover your category, your use cases and each competitor, and every question is asked once per sample per engine on every run (2 samples by default, for `claude-code` too), so each extra question adds cost (see [Costs and time](#costs-and-time)).
 
 ### How ai-visibility uses them
 
@@ -79,7 +79,7 @@ The skill and template say "about 30" and don't give a reason. What the repo doe
    - **missing**: none of the above, or the engine returned an error.
 3. **What's automatic and what's judged.** `score_visibility.py` sets *named* and *cited* automatically: named by matching `brand_names` in the answer text, cited by matching the citation URLs. *Recommended* is a judgment. The script lists every answer that names or cites you and hasn't been judged yet; Claude reads each one, following `references/judging.md`, and writes `judgments.csv` (`id,recommended,fact_errors`). The script is then re-run to apply the judgments.
 4. **Wrong-fact flagging.** For branded prompts, and for buyer answers that describe your product, Claude compares prices, plan limits, features and integrations with `profile.md` and writes any mismatch into `fact_errors`: the claim, the correct value, and the cited URL it probably came from. These appear under "Wrong facts flagged" in the summary.
-5. **Visibility rate.** Per engine, over buyer questions only: the share of questions whose best status (across samples) is anything but missing. Branded prompts are scored but not counted in the rate.
+5. **Visibility rate.** Per engine, over buyer questions only: the share of questions whose best status (across samples) is anything but missing. Branded prompts are scored but not counted in the rate. Because the best sample counts, more samples can only raise a rate, so every engine runs 2 samples by default and the summary shows each engine's sample count next to its rate; if they differ (e.g. after a quick `--samples 1` run), it warns that the rates aren't directly comparable.
 6. **Diff vs last run.** The summary compares each question's best status per engine with the most recent earlier run that has a `scored.csv`, marks it ↑ or ↓, and lists the changes. This only works because IDs are stable.
 
 ### How the results feed the other skills
@@ -104,7 +104,7 @@ Once per site, before anything else. Other skills point you here when they find 
 
 ### What happens, step by step
 1. **Scaffold** (script). `new_site.py` creates `$S/` with `data/gsc`, `data/bing`, `runs`, and copies `site.json`, `profile.md`, `questions.md`, `changelog.md` from the templates, plus an empty `citations.csv`. It never overwrites existing files.
-2. **Fill in `site.json`** (Claude, with you). Domain, Search Console property, brand names and aliases, competitors, sitemap, key URLs (home, pricing, top comparison and use-case pages), profile URLs, and `repo` if you want `weekly` to edit your site's source directly. `agent_install` is turned on only for products a coding agent would install. To list your Search Console properties, Claude runs `gsc_pull.py properties`.
+2. **Fill in `site.json`** (Claude, with you). Domain, Search Console property, brand names and aliases, competitors, sitemap, key URLs (home, pricing, top comparison and use-case pages), profile URLs, `owned_urls`, and `repo` if you want `weekly` to edit your site's source directly. `owned_urls` lists your other properties so an AI citing them counts as **cited**: docs on another domain, app store pages, your GitHub repo, marketplace listings (e.g. `github.com/example/example-app`, `apps.apple.com/app/example`). Claude asks you for them; each entry is matched as part of the cited URL, so keep them specific (a bare `github.com` would count every GitHub citation as yours). `agent_install` is turned on only for products a coding agent would install. To list your Search Console properties, Claude runs `gsc_pull.py properties`.
 3. **Write `profile.md`** (interview; waits for you). Claude works out with you:
    - one sentence: "<Name> is a <category> that <job> for <who>." It pushes back on slogans like "reimagine" or "all-in-one".
    - who it is for, and who it is not for
@@ -143,7 +143,7 @@ Weekly (`weekly` calls its first two steps), or on its own when you want to see 
 - Search Console data: either API access (`gsc_pull.py auth` done once by you) or UI CSV exports placed in `$S/data/gsc/<YYYY-MM-DD>/`.
 
 ### What happens, step by step
-1. **Get fresh data** (script). If the newest folder in `data/gsc/` is more than 6 days old, `gsc_pull.py pull` downloads 16 months of queries, pages, and query+page pairs, plus the last 28 days and the 28 days before that per page. If it isn't authorised, Claude walks you through the setup guide and **you** run `auth`. Without the API, Claude asks you for the CSV exports.
+1. **Get fresh data** (script). If the newest folder in `data/gsc/` is more than 6 days old, `gsc_pull.py pull` downloads 16 months of queries, pages, and query+page pairs, plus the last 28 days and the 28 days before that per page. If it isn't authorised, Claude walks you through the setup guide and **you** run `auth`. Without the API, Claude asks you for the CSV exports: `Queries.csv` and `Pages.csv` for the last 16 months, the last 28 days' `Pages.csv` saved as `pages_recent.csv`, and the 28 days before that saved as `pages_prior.csv` (the same file names the API pull writes).
 2. **Analyse** (script). `opportunities.py --sitemap` builds 8 tables:
    1. CTR gaps: many impressions, CTR well below normal for the position
    2. long questions (8+ words)
@@ -160,7 +160,7 @@ Weekly (`weekly` calls its first two steps), or on its own when you want to see 
 The skill also gives you the two regexes (long questions, buying intent) to paste into the Search Console UI query filter if you want to look yourself.
 
 ### What it writes
-- `$S/data/gsc/<date>/queries.csv`, `pages.csv`, `query_page.csv`, `pages_recent.csv`, `pages_prior.csv`, `RANGE.txt` (API pull only)
+- `$S/data/gsc/<date>/queries.csv`, `pages.csv`, `query_page.csv`, `pages_recent.csv`, `pages_prior.csv`, `RANGE.txt` (API pull; under the CSV fallback you place `Queries.csv`, `Pages.csv`, `pages_recent.csv` and `pages_prior.csv` there yourself)
 - `$S/runs/<date>/opportunities.md` and `opportunities.json`
 
 ### What it sends outside your machine
@@ -188,7 +188,7 @@ Once right after `site-setup` for a baseline, then weekly (`weekly` calls it). A
 |---|---|---|---|
 | `openai-api` | OpenAI Responses API with the web search tool (`openai_visibility.py`). Model `$SEO_OPENAI_MODEL` or `gpt-5` | `OPENAI_API_KEY` | every run, if the key is set |
 | `anthropic-api` | Claude Messages API with the web search tool (`anthropic_visibility.py`). Model `$SEO_ANTHROPIC_MODEL` or `claude-opus-5-5` | `ANTHROPIC_API_KEY` | every run, if the key is set |
-| `claude-code` | fresh Claude Code subagents with web search, about 6 questions each, told nothing about the brand | Claude Code (no key) | every run, Claude Code only |
+| `claude-code` | fresh Claude Code subagents with web search, about 6 questions each, told nothing about the brand; 2 samples (a new subagent per batch and sample) | Claude Code (no key) | every run, Claude Code only |
 | `browser-<product>` | a browser on chatgpt.com, gemini.google.com, perplexity.ai, google.com (AI Overview / AI Mode), claude.ai, copilot.microsoft.com | the built-in browser or Claude in Chrome | optional, off by default, only when you ask |
 
 Every result file is labelled with its engine, and **engines are never combined into one score**. Each has its own row in the summary.
@@ -201,18 +201,19 @@ The browser sweep is the closest to what a buyer actually sees, but it is slow (
 1. **Check which keys are set** (Claude). Presence only; Claude never prints a key, reads the `.env` file aloud, or asks you to paste a key into chat. If neither key is set, `claude-code` still runs in Claude Code; in Codex you're asked to add a key yourself.
 2. **OpenAI** (script). `openai_visibility.py --samples 2` (`--samples 1` for a quick check). If you know the current ChatGPT default model, Claude uses that.
 3. **Claude API** (script). `anthropic_visibility.py --samples 2`. `--max-searches N` caps web searches per question. A refusal or failed search is recorded on that question's row; the run continues.
-4. **Claude Code** (subagents). Claude starts subagents in parallel with only a neutral prompt and a batch of questions, collects their JSON answers, and writes `claude-code.jsonl`. A malformed batch is retried once, then recorded as an error. Claude doesn't answer the questions itself, because it knows the brand.
+4. **Claude Code** (subagents plus script). Every question is asked twice (sample 1 and 2), like the API engines' `--samples 2`. For each sample Claude starts a new subagent per batch, in parallel, with only a neutral prompt and the batch, and saves each reply verbatim to `visibility/claude-code-raw/`. `collect_agent_answers.py --sample <n>` then turns the replies into `claude-code.jsonl` records with the same fields as the API engines (Claude never writes that file by hand). A malformed or incomplete batch is retried once with a new subagent; questions still missing are recorded as errors with `--fill-missing`. Claude doesn't answer the questions itself, because it knows the brand.
 5. **Browser sweep** (optional; waits for your explicit request and confirmation). New or temporary chat, logged out where possible, question typed exactly, answer and source links read from the page. A sign-in page means you sign in yourself. A CAPTCHA ends that product's sweep, recorded as `error: "captcha"`. Cookie banners: "reject non-essential".
 6. **First score** (script). `score_visibility.py` sets named and cited, and lists answers waiting for a judgment.
 7. **Judge** (Claude's judgment). Claude writes `judgments.csv` (recommended yes/no, wrong facts) and re-runs the scorer.
-8. **Report** (Claude, from `summary.md`): visibility rate per engine and what changed; the missing questions (the work queue); third-party pages cited when you're missing (for `offsite`); any wrong facts with the source URL, traced back to whether the error is on your site or a third-party page. The skill says to tell you that these results are a trend signal: API and agent answers differ from what consumers see on claude.ai or chatgpt.com.
+8. **Report** (Claude, from `summary.md`): visibility rate and sample count per engine (flagging different sample counts) and what changed; the missing questions (the work queue); third-party pages cited when you're missing (for `offsite`); any wrong facts with the source URL, traced back to whether the error is on your site or a third-party page. The skill says to tell you that these results are a trend signal: API and agent answers differ from what consumers see on claude.ai or chatgpt.com.
 
 ### What it writes
 In `$S/runs/<date>/visibility/`:
 - `openai-api.jsonl`, `anthropic-api.jsonl`, `claude-code.jsonl`, `browser-<product>.jsonl` (one record per question × sample: answer, citations, sources consulted, model, errors)
+- `claude-code-raw/`: the subagents' raw replies that `claude-code.jsonl` is built from
 - `judgments.csv`
 - `scored.csv` (one row per answer: status, named, cited, competitors mentioned, which was mentioned first, fact errors)
-- `summary.md`: per-engine counts and visibility rate, per-question grid with ↑/↓, changes since last run, share of voice (how many buyer answers mention you and each competitor), top third-party domains cited, domains cited on questions where you're missing, wrong facts, answers still waiting for judgment, errors
+- `summary.md`: per-engine counts, sample count and visibility rate (with a warning when engines ran different sample counts), per-question grid with ↑/↓, changes since last run, share of voice (how many buyer answers mention you and each competitor), top third-party domains cited, domains cited on questions where you're missing, wrong facts, answers still waiting for judgment, errors
 
 Also `$S/citations.csv`: rows for that date are replaced, older dates kept.
 
@@ -242,8 +243,8 @@ Once a week. This is the main loop. If you don't name a site, it lists your site
 
 ### What happens, step by step
 1. **Load context** (Claude). Reads `site.json`, `profile.md`, and the top changelog entry.
-2. **Refresh data** (calls other skills; skips any that ran in the last 6 days). `opportunities` steps 1–2, then `ai-visibility` with the API engines whose keys are set plus `claude-code`.
-3. **Measure last week's change** (Claude). For the latest changelog entry with an empty **Result**, compares its baseline with today: the page's row in `pages_recent.csv` for Search Console, and the listed question IDs for visibility. If it shipped fewer than 14 days ago, it writes "too early" plus whatever moved, since changes take about 2–4 weeks to show in Search Console.
+2. **Refresh data** (calls other skills; skips any that ran in the last 6 days). `opportunities` steps 1–2, then `ai-visibility` with the API engines whose keys are set plus `claude-code`. If a visibility run from the last 6 days exists, the newest one is reused instead of running again; every later step reads that run's `runs/<date>/visibility/summary.md` (today's only if it ran today).
+3. **Measure last week's change** (Claude). For the latest changelog entry with an empty **Result**, compares its baseline with the current numbers: the page's row in `pages_recent.csv` (last 28 days) for Search Console, and the listed question IDs in the visibility summary chosen in step 2. Under the CSV fallback, `pages_recent.csv` is your "Last 28 days" Pages export; if it's missing, Claude asks you for it rather than comparing against the 16-month `Pages.csv`. If it shipped fewer than 14 days ago, it writes "too early" plus whatever moved, since changes take about 2–4 weeks to show in Search Console.
 4. **Pick ONE page** (Claude's judgment; waits for you). Candidates are ranked by this priority, first strong match wins:
    1. an AI states a wrong fact about you (fix your own page; if the claim comes from a third-party page, also queue it for `offsite`)
    2. an AI cites the wrong page of yours (`citations.csv`, or a Bing AI Performance export in `data/bing/`); fix or redirect attention to the better page, no new page
@@ -336,7 +337,7 @@ The subagent reads your public docs and installs packages from public registries
 
 - **openai-api and anthropic-api are paid APIs.** Calls per run = questions × samples. With about 34 questions (30 buyer + 4 branded) at the default `--samples 2`, that's about 68 calls per engine per run. Use `--samples 1` or `--only b01,b02` for a cheaper check, and `--dry-run` to print the call count without calling.
 - **Anthropic web search is billed per search**, on top of tokens. `--max-searches N` caps searches per question.
-- **claude-code** needs no API key; it uses your Claude Code session (about one subagent per 6 questions).
+- **claude-code** needs no API key; it uses your Claude Code session (about one subagent per 6 questions per sample, so about 12 subagents for 34 questions).
 - **Browser sweep** is slow. The skill suggests running it monthly or on the highest-stakes questions.
 - **site-setup** includes an interview for the profile and a review of the question list, so plan time for that.
 - **Search Console changes take time.** `weekly` expects about 2–4 weeks before a change shows, and writes "too early" under 14 days.
@@ -348,8 +349,9 @@ The subagent reads your public docs and installs packages from public registries
 - **anthropic-api "authentication failed (401)" or "permission denied (403)"**: the script stops calling after the first one and records the error on every row. Check the key. A 404 usually means the model name in `SEO_ANTHROPIC_MODEL` or `--model` is wrong.
 - **Engine errors show as "missing"**: an answer with an error is scored missing and listed under Errors in `summary.md`. Check that section before reading a drop as real.
 - **"not authorised - run: uv run gsc_pull.py auth"**: run `auth` yourself; it opens Google sign-in in your browser.
-- **Search Console stops working after a week**: if your OAuth consent screen is in "Testing", Google expires the refresh token after 7 days. Re-run `auth`, or publish the app (it can stay unverified for personal use).
-- **No API access to Search Console**: export Performance → Search results → Export → CSV, and put `Queries.csv` and `Pages.csv` in `$S/data/gsc/<YYYY-MM-DD>/`. Without a query-by-page file you lose the per-page query breakdown and the internal-link suggestions.
+- **"the Search Console token … expired or was revoked"** (often after a week): if your OAuth consent screen is in "Testing", Google expires the refresh token after 7 days. Re-run `uv run "$P/scripts/gsc_pull.py" auth` yourself (it ignores the stale token and opens Google sign-in), and publish the app (it can stay unverified for personal use) to stop the 7-day expiry.
+- **No API access to Search Console**: export Performance → Search results → Export → CSV into `$S/data/gsc/<YYYY-MM-DD>/`: `Queries.csv` and `Pages.csv` for the last 16 months, the last 28 days' `Pages.csv` saved as `pages_recent.csv` (`weekly` measures last week's change from it), and the 28 days before that saved as `pages_prior.csv`. See the fallback in the [GSC setup](../skills/opportunities/references/gsc-setup.md). Without a query-by-page file you lose the per-page query breakdown and the internal-link suggestions.
+- **"Engines ran different sample counts"** in `summary.md`: one engine ran fewer samples (e.g. `--samples 1`, or a `claude-code` sample left out), so its rate tends to be lower. Re-run it with 2 samples before comparing rates.
 - **"no GSC data"** from opportunities: neither a pull nor CSV exports exist yet; see the two items above.
 - **"duplicate question ids"**: two lines in `questions.md` share an ID. Give one a new ID.
 - **"no questions found"**: questions must be lines like `- [b01] question` under `## Buyer questions` or `## Branded prompts`.

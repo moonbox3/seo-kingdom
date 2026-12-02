@@ -19,22 +19,30 @@ If the user didn't name a site, list `$D/sites/*/` and ask which one.
 Read `$S/site.json`, `$S/profile.md`, and the top entry of `$S/changelog.md`.
 
 ## 2. Refresh data (skip any step that already ran in the last 6 days)
-- `/seo-kingdom:opportunities` steps 1–2 → `runs/<today>/opportunities.md`
-- `/seo-kingdom:ai-visibility`, the API engines whose keys are set (`openai-api`, `anthropic-api`) plus the `claude-code` engine in Claude Code → `runs/<today>/visibility/summary.md`
+- `/seo-kingdom:opportunities` steps 1–2 → `runs/<today>/opportunities.md`. If the newest `$S/runs/<date>/opportunities.md` is 6 days old or less, reuse it instead. Either way, `O` is the file used, and "opportunities table N" below means a table in `$O`:
+  ```bash
+  O="$S/runs/<date of the opportunities run used>/opportunities.md"   # today's if it ran today
+  ```
+- `/seo-kingdom:ai-visibility`, the API engines whose keys are set (`openai-api`, `anthropic-api`) plus the `claude-code` engine in Claude Code. If the newest `$S/runs/<date>/visibility/summary.md` is 6 days old or less, reuse that run; otherwise run it today. Then set `V` to the run you're using, and read visibility output only from `$V` for the rest of this loop:
+  ```bash
+  V="$S/runs/<date of the visibility run used>/visibility"   # today's if it ran today
+  ```
 
 ## 3. Measure last week's change
-For the last changelog entry whose **Result** is still empty: compare its baseline with today's numbers. For GSC, use that page's row in `pages_recent.csv`; for visibility, the listed question IDs. Write the result into that entry.
+For the last changelog entry whose **Result** is still empty: compare its baseline with the current numbers. Write the result into that entry.
+- **GSC:** that page's row in `pages_recent.csv` (last 28 days) in the newest `$S/data/gsc/<date>/`. `gsc_pull.py pull` writes it; under the CSV fallback it is the user's "Last 28 days" Pages export saved under that name (see the fallback in `$P/skills/opportunities/references/gsc-setup.md`). If it's missing, ask the user for that export before measuring; don't compare against the 16-month `Pages.csv`, since the baseline is a 28-day number.
+- **Visibility:** the listed question IDs in `$V/summary.md`.
 - The change needs ~2–4 weeks to show in GSC. If it shipped fewer than 14 days ago, write "too early" plus whatever moved.
 
 ## 4. Pick ONE page
 Gather candidates in this priority order. The first rule that matches, with strong evidence, wins:
-1. **An AI states a wrong fact** about us (visibility summary → wrong facts). Fix our own page so the correct number can't be missed. If the bad claim comes from a third-party page, add it to the `/seo-kingdom:offsite` queue as well.
+1. **An AI states a wrong fact** about us (`$V/summary.md` → wrong facts). Fix our own page so the correct number can't be missed. If the bad claim comes from a third-party page, add it to the `/seo-kingdom:offsite` queue as well.
 2. **The AI cites the wrong page of ours**, e.g. an old blog post when a better comparison page exists (`citations.csv`, or the Bing AI Performance export in `data/bing/`). Fix the cited page or point it at the better one; don't write a new page.
-3. **A comparison or buying-intent query at position 4–20** (opportunities table 3).
+3. **A comparison or buying-intent query at position 4–20** (`$O` table 3).
 4. **A long question with high impressions and few clicks** that the ranking page doesn't actually answer (tables 1–2).
 5. **A striking-distance page** whose title or H1 doesn't match the queries it gets (table 4).
 6. **A decaying page** with stale pricing, screenshots or dates (table 5).
-7. **A narrow use-case page that doesn't exist yet**, when several missing buyer questions share one specific situation. This is the only case where a *new* page is allowed.
+7. **A narrow use-case page that doesn't exist yet**, when several missing buyer questions (`$V/summary.md`) share one specific situation. This is the only case where a *new* page is allowed.
 
 Show the **top 3 candidates**, each with its evidence and the expected gain. Recommend one and let the user choose.
 
@@ -48,7 +56,7 @@ Follow `$P/skills/weekly/references/page-patterns.md`. Produce a **diff-style pr
 - an H2 with the buyer's exact question, answered in the first two sentences with one concrete fact
 - for a comparison page: the first H2 is the buyer's question, followed by an honest ~100-word tradeoff that says when the competitor wins
 - a visible "Updated <Month YYYY>" line, plus refreshed prices and screenshots flagged for the user
-- an **internal-link table** (source | anchor | target | target position), 3–5 rows from opportunities table 8, each checked by reading the source page
+- an **internal-link table** (source | anchor | target | target position), 3–5 rows from `$O` table 8, each checked by reading the source page
 - if you suggest `llms.txt` or a markdown version of the page, mark it as optional
 
 **Facts come only from `profile.md` or the user.** Mark anything else `[NEEDS FACT]` and ask for it.
@@ -66,7 +74,7 @@ Remind the user, with the exact URLs:
 - Bing: submit through IndexNow if it's set up; otherwise use Bing Webmaster Tools → URL Submission
 
 ## 10. Log it
-Add a new entry at the top of `$S/changelog.md` using the template in that file: the page, why it was picked, the change, the **baseline numbers**, the question IDs to watch, and shipped/indexing status.
+Add a new entry at the top of `$S/changelog.md` using the template in that file: the page, why it was picked, the change, the **baseline numbers** (the page's 28-day row in `pages_recent.csv`; the watched questions' status in `$V/summary.md`), the question IDs to watch, and shipped/indexing status.
 
 ## 11. Close
 Give a 5-line summary: last week's result, this week's change, what to watch, and whether the `/seo-kingdom:offsite` queue has new high-value targets.
