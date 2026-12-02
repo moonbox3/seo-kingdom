@@ -2,7 +2,7 @@
 
 This page explains what each skill does, step by step, before you run it: what it needs, what it asks you, what it writes, and what it sends outside your machine. For install and the short quickstart, see the [README](../README.md).
 
-Skills are invoked in Claude Code as `/seo-kingdom:<name> <domain>`. In the paths below, `$S` is your site folder, `~/.seo-kingdom/sites/<domain>/` (set `SEO_KINGDOM_HOME` to move the `~/.seo-kingdom` part). Credentials live separately in `~/.config/seo-kingdom/`.
+Skills are invoked in Claude Code as `/seo-kingdom:<name> <domain>`. In Codex, ask for the skill in plain language or pick it from the skill list; the steps are the same, except that Codex has no `claude-code` visibility engine (it uses only the API engines) and where a step says "Claude", read "the agent". In the paths below, `$S` is your site folder, `~/.seo-kingdom/sites/<domain>/` (set `SEO_KINGDOM_HOME` to move the `~/.seo-kingdom` part). Credentials live separately in `~/.config/seo-kingdom/`.
 
 ## How the pieces fit
 

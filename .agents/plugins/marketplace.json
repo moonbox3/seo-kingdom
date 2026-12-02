@@ -1,0 +1,20 @@
+{
+  "name": "seo-kingdom",
+  "interface": {
+    "displayName": "seo-kingdom"
+  },
+  "plugins": [
+    {
+      "name": "seo-kingdom",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

@@ -1,10 +1,12 @@
 # seo-kingdom
 
-A Claude Code plugin for a weekly SEO and AI-visibility loop across one or more sites. It mines Google Search Console for work, checks whether AI assistants name, cite or recommend you, picks one page to improve each week, and keeps a changelog so you can measure the result.
+A plugin for **Claude Code** and **Codex** that runs a weekly SEO and AI-visibility loop across one or more sites. It mines Google Search Console for work, checks whether AI assistants name, cite or recommend you, picks one page to improve each week, and keeps a changelog so you can measure the result.
 
 ## Skills
 
 For what each skill does step by step, and how the tracked questions are used, see [docs/usage.md](docs/usage.md).
+
+Skill names below are the Claude Code commands. In Codex, ask for a skill in plain language (for example "run the seo-kingdom weekly loop for example.com") or pick it from Codex's skill list.
 
 | skill | what it does | cadence |
 |---|---|---|
@@ -17,16 +19,20 @@ For what each skill does step by step, and how the tracked questions are used, s
 
 ## Prerequisites
 
-- [Claude Code](https://claude.com/claude-code)
+- [Claude Code](https://claude.com/claude-code) or [Codex](https://developers.openai.com/codex) (CLI 0.169 or later, which supports plugins)
 - Python 3.10+
 - [`uv`](https://docs.astral.sh/uv/), used to run `gsc_pull.py` and `anthropic_visibility.py` (their dependencies are declared as inline script metadata)
 - For Search Console data: a Google Cloud project with the Search Console API enabled (see [GSC setup](skills/opportunities/references/gsc-setup.md))
-- For the API visibility engines (optional): `OPENAI_API_KEY` for `openai-api`, `ANTHROPIC_API_KEY` for `anthropic-api`, or both. Each is a paid API. Default models are `gpt-5` and `claude-opus-5-5`; override them with `SEO_OPENAI_MODEL` / `SEO_ANTHROPIC_MODEL`. Neither key is needed for the `claude-code` engine inside Claude Code.
+- For the API visibility engines (optional): `OPENAI_API_KEY` for `openai-api`, `ANTHROPIC_API_KEY` for `anthropic-api`, or both. Each is a paid API. Default models are `gpt-5` and `claude-opus-5-5`; override them with `SEO_OPENAI_MODEL` / `SEO_ANTHROPIC_MODEL`. Neither key is needed for the `claude-code` engine inside Claude Code. In Codex, the API engines are the only visibility engines, so set at least one key.
 
 ## Install
 
+### Claude Code
+
 ```bash
 claude plugin marketplace add moonbox3/seo-kingdom
+```
+```bash
 claude plugin install seo-kingdom@seo-kingdom
 ```
 
@@ -38,21 +44,46 @@ claude plugin marketplace update seo-kingdom && claude plugin update seo-kingdom
 
 Start a new session after installing or updating.
 
+### Codex
+
+```bash
+codex plugin marketplace add moonbox3/seo-kingdom
+```
+```bash
+codex plugin add seo-kingdom@seo-kingdom
+```
+
+Update:
+
+```bash
+codex plugin marketplace upgrade seo-kingdom && codex plugin add seo-kingdom@seo-kingdom
+```
+
+Start a new Codex session after installing or updating. The scripts call Search Console, OpenAI and Anthropic, so they need network access: if Codex's sandbox blocks it, approve those commands when Codex asks.
+
 ## Quickstart
 
-Steps 1–2 run in your terminal, once. Steps 3–5 are typed into a Claude Code session.
+Steps 1–2 run in your terminal, once. Steps 3–5 are typed into a Claude Code or Codex session.
 
 1. **Search Console** (recommended). Create an OAuth client by following [GSC setup](skills/opportunities/references/gsc-setup.md), then sign in yourself. The command opens Google's sign-in in your browser; the agent never handles your Google password:
 
+   Claude Code:
+
    ```bash
    uv run ~/.claude/plugins/marketplaces/seo-kingdom/scripts/gsc_pull.py auth
+   ```
+
+   Codex:
+
+   ```bash
+   uv run "$(ls -d ~/.codex/plugins/cache/seo-kingdom/seo-kingdom/*/ | sort -V | tail -1)scripts/gsc_pull.py" auth
    ```
 
    Your site must already be a verified property in Search Console. No API access? The skills can work from the CSV exports instead (see the fallback in the setup guide).
 
 2. **API keys** (optional, for the API visibility engines). Depending on which engines you want, put `OPENAI_API_KEY=...`, `ANTHROPIC_API_KEY=...`, or both in `~/.config/seo-kingdom/.env` (each is a paid API; optionally override the models with `SEO_OPENAI_MODEL=...` / `SEO_ANTHROPIC_MODEL=...`, defaults `gpt-5` / `claude-opus-5-5`), then `chmod 600 ~/.config/seo-kingdom/.env`. Exported environment variables take priority over the file. Neither key is required to use the `claude-code` engine inside Claude Code.
 
-3. **`/seo-kingdom:site-setup <domain>`**: an interview. Claude asks about your product, who it's for and not for, competitors and dated facts, then writes `profile.md`, about 30 tracked buyer questions, and `site.json`, connects Search Console, and checks that AI crawlers can read your pages. Set `repo` in `site.json` to your site's source checkout if you want the weekly loop to edit pages for you.
+3. **`/seo-kingdom:site-setup <domain>`**: an interview. The agent asks about your product, who it's for and not for, competitors and dated facts, then writes `profile.md`, about 30 tracked buyer questions, and `site.json`, connects Search Console, and checks that AI crawlers can read your pages. Set `repo` in `site.json` to your site's source checkout if you want the weekly loop to edit pages for you.
 
 4. **`/seo-kingdom:ai-visibility <domain>`**: records a baseline of whether AI assistants recommend, cite, name or miss you.
 
@@ -85,13 +116,18 @@ Set `SEO_KINGDOM_HOME` to use a different data folder. Credentials (GSC OAuth cl
 
 ```bash
 git clone https://github.com/moonbox3/seo-kingdom
-claude plugin marketplace add ./seo-kingdom
-claude plugin install seo-kingdom@seo-kingdom
 ```
 
-Installed plugins run from a cached copy, so after editing a skill run the update command above and start a new session.
+Install from your checkout instead of GitHub:
 
-Codex users can run `scripts/link-skills.sh`, which symlinks each skill into `~/.codex/skills` as `seo-<skill>`. Codex supports the `openai-api` and `anthropic-api` visibility engines.
+```bash
+claude plugin marketplace add ./seo-kingdom && claude plugin install seo-kingdom@seo-kingdom
+```
+```bash
+codex plugin marketplace add ./seo-kingdom && codex plugin add seo-kingdom@seo-kingdom
+```
+
+Both tools run installed plugins from a cached copy, so after editing a skill, bump `version` in both `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json`, run the update command for your tool, and start a new session.
 
 ## Responsible use
 
