@@ -70,7 +70,7 @@ Steps 1–2 run in your terminal, once. Steps 3–5 are typed into a Claude Code
    Claude Code:
 
    ```bash
-   uv run ~/.claude/plugins/marketplaces/seo-kingdom/scripts/gsc_pull.py auth
+   uv run "$(ls -d ~/.claude/plugins/cache/seo-kingdom/seo-kingdom/*/ | sort -V | tail -1)scripts/gsc_pull.py" auth
    ```
 
    Codex:
@@ -110,7 +110,20 @@ Code runs from the installed plugin folder. Your per-site data lives outside it:
   data/gsc/<date>/*.csv   data/bing/   runs/<date>/{opportunities.md, ai-access.md, visibility/…}
 ```
 
-Set `SEO_KINGDOM_HOME` to use a different data folder. Credentials (GSC OAuth client and token, `.env`) live in `~/.config/seo-kingdom/`, never in the data folder or the repo.
+Set `SEO_KINGDOM_HOME` to use a different data folder. Credentials (GSC OAuth client and token, `.env`) live in `~/.config/seo-kingdom/`, never in the data folder or the repo; set `SEO_KINGDOM_CONFIG` to use a different credentials folder.
+
+### Running scripts yourself
+
+The skills run the scripts for you. To run one by hand (the Search Console sign-in, for example), set `P` to the installed plugin folder for your tool, or to your checkout if you cloned the repo:
+
+```bash
+P="$(ls -d ~/.claude/plugins/cache/seo-kingdom/seo-kingdom/*/ | sort -V | tail -1)"   # Claude Code
+```
+```bash
+P="$(ls -d ~/.codex/plugins/cache/seo-kingdom/seo-kingdom/*/ | sort -V | tail -1)"    # Codex
+```
+
+Then run, for example, `uv run "$P/scripts/gsc_pull.py" properties`.
 
 ## Local development
 
@@ -127,7 +140,7 @@ claude plugin marketplace add ./seo-kingdom && claude plugin install seo-kingdom
 codex plugin marketplace add ./seo-kingdom && codex plugin add seo-kingdom@seo-kingdom
 ```
 
-Both tools run installed plugins from a cached copy, so after editing a skill, bump `version` in both `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json`, run the update command for your tool, and start a new session.
+Both tools may run an installed plugin from a cached copy rather than your checkout, so after editing a skill, bump `version` in both `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json`, run the update command for your tool, and start a new session.
 
 ## Responsible use
 

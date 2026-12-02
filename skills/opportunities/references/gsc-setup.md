@@ -8,9 +8,10 @@
    ```bash
    chmod 600 ~/.config/seo-kingdom/gsc-client-secret.json
    ```
-6. Authorise in the browser (you do this step; the agent never handles your Google password). `$P` is the plugin folder: `~/.claude/plugins/marketplaces/seo-kingdom` if you installed from GitHub, `${CLAUDE_PLUGIN_ROOT}` when run by a skill, or the root of your checkout:
+6. Authorise in the browser (you do this step; the agent never handles your Google password). `$P` is the plugin folder: `${CLAUDE_PLUGIN_ROOT}` when run by a skill, the root of your checkout if you cloned the repo, or otherwise the installed copy:
    ```bash
-   P=~/.claude/plugins/marketplaces/seo-kingdom
+   P="$(ls -d ~/.claude/plugins/cache/seo-kingdom/seo-kingdom/*/ | sort -V | tail -1)"   # Claude Code
+   P="$(ls -d ~/.codex/plugins/cache/seo-kingdom/seo-kingdom/*/ | sort -V | tail -1)"    # Codex
    ```
    ```bash
    uv run "$P/scripts/gsc_pull.py" auth
