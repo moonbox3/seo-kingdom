@@ -31,7 +31,7 @@ You run every command in this skill yourself. Only three things are the user's, 
    - If `$C/.env` doesn't exist, create it with placeholders only, then lock it down:
      ```bash
      mkdir -p "$C"
-     [ -f "$C/.env" ] || printf '%s\n' '# seo-kingdom API keys: delete the leading "# " on a line and paste the key after =.' '# OPENAI_API_KEY=' '# ANTHROPIC_API_KEY=' '# SEO_OPENAI_MODEL=gpt-5' '# SEO_ANTHROPIC_MODEL=claude-opus-5-5' > "$C/.env"
+     [ -f "$C/.env" ] || printf '%s\n' '# seo-kingdom API keys: delete the leading "# " on a line and paste the key after =.' '# OPENAI_API_KEY=' '# ANTHROPIC_API_KEY=' '# SEO_OPENAI_MODEL=gpt-5' '# SEO_OPENAI_REASONING=medium' '# SEO_ANTHROPIC_MODEL=claude-opus-5-5' '# SEO_ANTHROPIC_EFFORT=medium' > "$C/.env"
      chmod 600 "$C/.env"
      ```
    - Tell the user to open `$C/.env` in their editor, delete the leading `# ` on each line they use, paste the key after `=`, save, and tell you when done. Never ask for a key in chat.

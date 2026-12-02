@@ -196,8 +196,8 @@ Once right after `site-setup` for a baseline, then weekly (`weekly` calls it). A
 
 | engine | how it asks | needs | runs |
 |---|---|---|---|
-| `openai-api` | OpenAI Responses API with the web search tool (`openai_visibility.py`). Model `$SEO_OPENAI_MODEL` or `gpt-5` | `OPENAI_API_KEY` | every run, if the key is set |
-| `anthropic-api` | Claude Messages API with the web search tool (`anthropic_visibility.py`). Model `$SEO_ANTHROPIC_MODEL` or `claude-opus-5-5` | `ANTHROPIC_API_KEY` | every run, if the key is set |
+| `openai-api` | OpenAI Responses API with the web search tool (`openai_visibility.py`). Model `$SEO_OPENAI_MODEL` or `gpt-5`; reasoning effort `$SEO_OPENAI_REASONING` or `--reasoning` (unset: the model's default) | `OPENAI_API_KEY` | every run, if the key is set |
+| `anthropic-api` | Claude Messages API with the web search tool (`anthropic_visibility.py`). Model `$SEO_ANTHROPIC_MODEL` or `claude-opus-5-5`; effort `$SEO_ANTHROPIC_EFFORT` or `--effort` (default `medium`) | `ANTHROPIC_API_KEY` | every run, if the key is set |
 | `claude-code` | fresh Claude Code subagents with web search, about 6 questions each, told nothing about the brand; 2 samples (a new subagent per batch and sample) | Claude Code (no key) | every run, Claude Code only |
 | `browser-<product>` | a browser on chatgpt.com, gemini.google.com, perplexity.ai, google.com (AI Overview / AI Mode), claude.ai, copilot.microsoft.com | the built-in browser or Claude in Chrome | optional, off by default, only when you ask |
 

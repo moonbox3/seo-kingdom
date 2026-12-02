@@ -44,7 +44,7 @@ Skill names below are the Claude Code commands. In Codex, ask for a skill in pla
 - Python 3.10+
 - [`uv`](https://docs.astral.sh/uv/), used to run `gsc_pull.py` and `anthropic_visibility.py` (their dependencies are declared as inline script metadata)
 - For Search Console data: a Google Cloud project with the Search Console API enabled (see [GSC setup](skills/opportunities/references/gsc-setup.md))
-- For the API visibility engines (optional): `OPENAI_API_KEY` for `openai-api`, `ANTHROPIC_API_KEY` for `anthropic-api`, or both. Each is a paid API. Default models are `gpt-5` and `claude-opus-5-5`; override them with `SEO_OPENAI_MODEL` / `SEO_ANTHROPIC_MODEL`. Neither key is needed for the `claude-code` engine inside Claude Code. In Codex, the API engines are the only visibility engines, so set at least one key.
+- For the API visibility engines (optional): `OPENAI_API_KEY` for `openai-api`, `ANTHROPIC_API_KEY` for `anthropic-api`, or both. Each is a paid API. Default models are `gpt-5` and `claude-opus-5-5`; override them with `SEO_OPENAI_MODEL` / `SEO_ANTHROPIC_MODEL`. Reasoning effort: `SEO_OPENAI_REASONING` (e.g. `low` / `medium` / `high`; unset uses the model's default) and `SEO_ANTHROPIC_EFFORT` (`low` / `medium` / `high` / `xhigh` / `max`; default `medium`). Neither key is needed for the `claude-code` engine inside Claude Code. In Codex, the API engines are the only visibility engines, so set at least one key.
 
 ## Install
 
@@ -103,7 +103,7 @@ You'll be asked to do three things yourself, because they need your own accounts
 
 1. **Create a Google OAuth client.** In the Google Cloud console, enable the Search Console API and create an OAuth client of type Desktop app, then save its JSON as `~/.config/seo-kingdom/gsc-client-secret.json`. The agent gives you the exact steps (also in [GSC setup](skills/opportunities/references/gsc-setup.md)). Your site must already be a verified property in Search Console. No API access? The skills can work from Search Console's CSV exports instead.
 2. **Sign in to Google** in the browser window that opens. The agent never sees your password.
-3. **Paste API keys** (optional) into `~/.config/seo-kingdom/.env`: `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or both. Each is a paid API; optionally override the models with `SEO_OPENAI_MODEL` / `SEO_ANTHROPIC_MODEL` (defaults `gpt-5` / `claude-opus-5-5`). Exported environment variables take priority over the file. Neither key is needed for the `claude-code` engine inside Claude Code; in Codex, set at least one. Never paste a key into the chat.
+3. **Paste API keys** (optional) into `~/.config/seo-kingdom/.env`: `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or both. Each is a paid API; optionally override the models with `SEO_OPENAI_MODEL` / `SEO_ANTHROPIC_MODEL` (defaults `gpt-5` / `claude-opus-5-5`) and the reasoning effort with `SEO_OPENAI_REASONING` / `SEO_ANTHROPIC_EFFORT`. Exported environment variables take priority over the file. Neither key is needed for the `claude-code` engine inside Claude Code; in Codex, set at least one. Never paste a key into the chat.
 
 Set `repo` in `site.json` to your site's source checkout if you want the weekly loop to edit pages for you. After setup, run **`/seo-kingdom:weekly <domain>` each week** (see below).
 

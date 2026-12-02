@@ -5,7 +5,8 @@
 
 The model never sees profile.md, only the question, so the brand gets no help.
 Output: $SEO_KINGDOM_HOME/sites/<d>/runs/<date>/visibility/openai-api.jsonl (one record per question x sample).
-Env: OPENAI_API_KEY (required), SEO_OPENAI_MODEL (default gpt-5; set it to the current ChatGPT model).
+Env: OPENAI_API_KEY (required), SEO_OPENAI_MODEL (default gpt-5; set it to the current ChatGPT model),
+     SEO_OPENAI_REASONING (reasoning effort, e.g. low / medium / high; unset = the model's default).
 """
 import argparse
 import datetime as dt
@@ -73,6 +74,8 @@ def main():
     ap.add_argument("--samples", type=int, default=1, help="answers vary; 2-3 samples give a steadier rate")
     ap.add_argument("--only", help="comma-separated question ids")
     ap.add_argument("--model", default=os.environ.get("SEO_OPENAI_MODEL", "gpt-5"))
+    ap.add_argument("--reasoning", default=os.environ.get("SEO_OPENAI_REASONING") or None,
+                    help="reasoning effort sent as reasoning.effort (e.g. low, medium, high); default: the model's own")
     ap.add_argument("--force-search", action="store_true", help="require a web search on every question")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--dry-run", action="store_true")
@@ -86,7 +89,7 @@ def main():
     if not qs:
         die("no questions found (format: '- [b01] question' under '## Buyer questions')")
     jobs = [(q, s) for q in qs for s in range(1, a.samples + 1)]
-    print(f"{len(qs)} questions x {a.samples} samples = {len(jobs)} calls, model={a.model}")
+    print(f"{len(qs)} questions x {a.samples} samples = {len(jobs)} calls, model={a.model}, reasoning={a.reasoning or 'model default'}")
     if a.dry_run:
         return
     key = os.environ.get("OPENAI_API_KEY") or die("OPENAI_API_KEY is not set")
@@ -97,13 +100,15 @@ def main():
         nonlocal include_sources
         q, s = job
         body = {"model": a.model, "input": q["question"], "tools": [{"type": "web_search"}]}
+        if a.reasoning:
+            body["reasoning"] = {"effort": a.reasoning}
         if a.force_search:
             body["tool_choice"] = "required"
         if include_sources:
             body["include"] = ["web_search_call.action.sources"]
         rec = {"id": f"openai-api:{q['id']}:{s}", "engine": "openai-api", "method": "api+web_search",
                "model": a.model, "question_id": q["id"], "kind": q["kind"], "question": q["question"],
-               "sample": s, "ts": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}
+               "sample": s, "reasoning": a.reasoning or "default", "ts": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}
         try:
             try:
                 resp = call(body, key)

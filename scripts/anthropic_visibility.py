@@ -8,7 +8,8 @@
 
 The model never sees profile.md, only the question, so the brand gets no help.
 Output: $SEO_KINGDOM_HOME/sites/<d>/runs/<date>/visibility/anthropic-api.jsonl (one record per question x sample).
-Env: ANTHROPIC_API_KEY (required), SEO_ANTHROPIC_MODEL (default claude-opus-5-5).
+Env: ANTHROPIC_API_KEY (required), SEO_ANTHROPIC_MODEL (default claude-opus-5-5),
+     SEO_ANTHROPIC_EFFORT (effort level: low / medium / high / xhigh / max; default medium).
 Server-side refusal fallback (fallbacks="default") is on; pass --no-fallback to turn it off.
 """
 import argparse
@@ -64,12 +65,12 @@ def parse(contents: list) -> tuple[str, list, list, list]:
     return "".join(text).strip(), uniq, sorted(set(sources)), search_errors
 
 
-def ask(create, question: str, model: str, max_uses: int | None, fallback: bool):
+def ask(create, question: str, model: str, max_uses: int | None, fallback: bool, effort: str = "medium"):
     """Run one question, resuming pause_turn. Returns (final_response, all_content_blocks)."""
     tool = {"type": "web_search_20260209", "name": "web_search"}
     if max_uses:
         tool["max_uses"] = max_uses
-    kwargs = {"model": model, "max_tokens": 16000, "output_config": {"effort": "medium"}, "tools": [tool]}
+    kwargs = {"model": model, "max_tokens": 16000, "output_config": {"effort": effort}, "tools": [tool]}
     if fallback:
         kwargs.update(betas=[FALLBACK_BETA], fallbacks="default")
     messages = [{"role": "user", "content": question}]
@@ -111,6 +112,8 @@ def main():
     ap.add_argument("--samples", type=int, default=1, help="answers vary; 2-3 samples give a steadier rate")
     ap.add_argument("--only", help="comma-separated question ids")
     ap.add_argument("--model", default=os.environ.get("SEO_ANTHROPIC_MODEL", "claude-opus-5-5"))
+    ap.add_argument("--effort", default=os.environ.get("SEO_ANTHROPIC_EFFORT") or "medium",
+                    help="effort level sent as output_config.effort (low, medium, high, xhigh, max); default medium")
     ap.add_argument("--max-searches", type=int, default=None, help="cap web searches per question (max_uses)")
     ap.add_argument("--no-fallback", action="store_true", help="don't send the server-side refusal fallback")
     ap.add_argument("--workers", type=int, default=4)
@@ -125,7 +128,7 @@ def main():
     if not qs:
         die("no questions found (format: '- [b01] question' under '## Buyer questions')")
     jobs = [(q, s) for q in qs for s in range(1, a.samples + 1)]
-    print(f"{len(qs)} questions x {a.samples} samples = {len(jobs)} calls, model={a.model}")
+    print(f"{len(qs)} questions x {a.samples} samples = {len(jobs)} calls, model={a.model}, effort={a.effort}")
     if a.dry_run:
         return
     key = os.environ.get("ANTHROPIC_API_KEY") or die("ANTHROPIC_API_KEY is not set")
@@ -140,11 +143,11 @@ def main():
         q, s = job
         rec = {"id": f"anthropic-api:{q['id']}:{s}", "engine": "anthropic-api", "method": "api+web_search",
                "model": a.model, "question_id": q["id"], "kind": q["kind"], "question": q["question"],
-               "sample": s, "ts": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}
+               "sample": s, "effort": a.effort, "ts": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")}
         try:
             if fatal:
                 raise RuntimeError(fatal[0])
-            resp, blocks = ask(create, q["question"], a.model, a.max_searches, not a.no_fallback)
+            resp, blocks = ask(create, q["question"], a.model, a.max_searches, not a.no_fallback, a.effort)
             build_record(rec, resp, blocks, a.model)
         except anthropic.AuthenticationError as e:
             msg = f"authentication failed (401): check ANTHROPIC_API_KEY - {e.message}"
