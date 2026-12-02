@@ -20,7 +20,7 @@ Read `$S/site.json`, `$S/profile.md`, and the top entry of `$S/changelog.md`.
 
 ## 2. Refresh data (skip any step that already ran in the last 6 days)
 - `/seo-kingdom:opportunities` steps 1–2 → `runs/<today>/opportunities.md`
-- `/seo-kingdom:ai-visibility`, OpenAI engine plus Claude engine → `runs/<today>/visibility/summary.md`
+- `/seo-kingdom:ai-visibility`, the API engines whose keys are set (`openai-api`, `anthropic-api`) plus the `claude-code` engine in Claude Code → `runs/<today>/visibility/summary.md`
 
 ## 3. Measure last week's change
 For the last changelog entry whose **Result** is still empty: compare its baseline with today's numbers. For GSC, use that page's row in `pages_recent.csv`; for visibility, the listed question IDs. Write the result into that entry.

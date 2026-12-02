@@ -36,7 +36,7 @@ def creds(interactive=False):
         c.refresh(Request())
     elif interactive:
         if not SECRET.exists():
-            die(f"put your OAuth Desktop client JSON at {SECRET} (see skills/seo-opportunities/references/gsc-setup.md)")
+            die(f"put your OAuth Desktop client JSON at {SECRET} (see skills/opportunities/references/gsc-setup.md)")
         c = InstalledAppFlow.from_client_secrets_file(str(SECRET), SCOPES).run_local_server(port=0)
     else:
         die("not authorised - run: uv run gsc_pull.py auth")
