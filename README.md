@@ -133,7 +133,7 @@ Set `SEO_KINGDOM_HOME` to use a different data folder. Credentials (GSC OAuth cl
 <details>
 <summary>Running scripts yourself (optional)</summary>
 
-The skills run the scripts for you. To run one by hand, set `P` to the installed plugin folder for your tool, or to your checkout if you cloned the repo:
+The skills run the scripts for you. To run one by hand, set `P` to the plugin folder. Pick the line that matches how you installed it:
 
 ```bash
 P="$(ls -d "${CLAUDE_CONFIG_DIR:-$HOME/.claude}"/plugins/cache/seo-kingdom/seo-kingdom/*/ | sort -V | tail -1)"   # Claude Code
@@ -141,12 +141,30 @@ P="$(ls -d "${CLAUDE_CONFIG_DIR:-$HOME/.claude}"/plugins/cache/seo-kingdom/seo-k
 ```bash
 P="$(ls -d "${CODEX_HOME:-$HOME/.codex}"/plugins/cache/seo-kingdom/seo-kingdom/*/ | sort -V | tail -1)"    # Codex
 ```
+```bash
+P=~/path/to/seo-kingdom   # a clone of this repo
+```
 
-Then run, for example:
+Run every script with `uv run`. Two of them (`gsc_pull.py`, `anthropic_visibility.py`) declare their own dependencies, which `uv` installs on first run; the rest need only Python 3.10+. Every script takes `--help`, and all but `gsc_pull.py` take `--site <domain>`.
+
+| script | what it does |
+|---|---|
+| `new_site.py` | creates the site folder from the templates; never overwrites existing files |
+| `gsc_pull.py auth` / `properties` / `pull` | Google sign-in (opens your browser and waits) / list the Search Console properties you can see / pull Search Console data (read-only) |
+| `opportunities.py` | turns a Search Console pull into ranked work queues |
+| `ai_access_check.py` | checks whether AI crawlers can reach and read your important pages; run it only on sites you own or may test |
+| `openai_visibility.py` | asks each tracked question through the OpenAI API with web search (needs `OPENAI_API_KEY`) |
+| `anthropic_visibility.py` | asks each tracked question through the Claude API with web search (needs `ANTHROPIC_API_KEY`) |
+| `collect_agent_answers.py` | turns the Claude Code subagents' answers into `claude-code.jsonl` records |
+| `score_visibility.py` | scores answers as recommended / cited / named / missing, compares with the last run, logs citations |
+
+For example:
 
 ```bash
-uv run "$P/scripts/gsc_pull.py" auth         # Google sign-in in your browser; waits until you finish
-uv run "$P/scripts/gsc_pull.py" properties   # list the Search Console properties you can see
+uv run "$P/scripts/gsc_pull.py" auth
+```
+```bash
+uv run "$P/scripts/gsc_pull.py" properties
 ```
 
 </details>

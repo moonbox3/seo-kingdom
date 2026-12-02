@@ -2,7 +2,7 @@
 
 Who does what: the **agent** runs every command here. The **human** does only part A (Google Cloud console) and the Google sign-in in part B, because both need their Google account. The agent never sees the Google password, and never asks for it.
 
-Paths: `$P` is the plugin folder (`${CLAUDE_PLUGIN_ROOT}` in Claude Code; in Codex, two levels above the calling SKILL.md; or your checkout). `C="${SEO_KINGDOM_CONFIG:-$HOME/.config/seo-kingdom}"` is the credentials folder.
+Paths: `$P` is the plugin folder (`${CLAUDE_PLUGIN_ROOT}` in Claude Code; in Codex, two levels above the calling SKILL.md; running a command yourself, see "Running scripts yourself" in the README). `C="${SEO_KINGDOM_CONFIG:-$HOME/.config/seo-kingdom}"` is the credentials folder.
 
 The site must already be a verified property in Search Console. No API access, or the user would rather not set it up? Use the CSV fallback at the end.
 
