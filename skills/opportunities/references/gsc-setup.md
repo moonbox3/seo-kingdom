@@ -1,0 +1,26 @@
+# Search Console API setup (one time, covers every site)
+
+1. Go to https://console.cloud.google.com/ and create a project (any name, e.g. `seo-kingdom`).
+2. **APIs & Services → Library**. Enable **Google Search Console API**.
+3. **APIs & Services → OAuth consent screen**. Choose External (or Internal on Workspace), add yourself as a test user, and add the scope `.../auth/webmasters.readonly`.
+4. **APIs & Services → Credentials → Create credentials → OAuth client ID**. Application type: **Desktop app**. Download the JSON.
+5. Save it as `~/.config/seo-kingdom/gsc-client-secret.json`, then run:
+   ```bash
+   chmod 600 ~/.config/seo-kingdom/gsc-client-secret.json
+   ```
+6. Authorise in the browser (you do this step; the agent never handles your Google password). `$P` is the plugin folder: `~/.claude/plugins/marketplaces/seo-kingdom` if you installed from GitHub, `${CLAUDE_PLUGIN_ROOT}` when run by a skill, or the root of your checkout:
+   ```bash
+   P=~/.claude/plugins/marketplaces/seo-kingdom
+   ```
+   ```bash
+   uv run "$P/scripts/gsc_pull.py" auth
+   ```
+7. Check that it worked:
+   ```bash
+   uv run "$P/scripts/gsc_pull.py" properties
+   ```
+
+Notes
+- The scope is read-only. The API cannot press "Request indexing" in URL Inspection (that's only available in the UI), so the weekly loop asks you to do it.
+- If the consent screen stays in "Testing", Google expires the refresh token after 7 days and you re-run `auth`. Publish the app (it can stay unverified for personal use) to avoid that.
+- **CSV fallback:** without the API, export Performance → Search results → Export → CSV. Drop `Queries.csv` and `Pages.csv` into `~/.seo-kingdom/sites/<domain>/data/gsc/<YYYY-MM-DD>/` (or `$SEO_KINGDOM_HOME/sites/...` if you set it). Without `query_page.csv` you lose the per-page query breakdown and the internal-link suggestions.

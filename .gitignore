@@ -1,0 +1,8 @@
+# Per-site profiles, questions and data are local only.
+sites/
+.env
+.env.*
+__pycache__/
+*.pyc
+.DS_Store
+.claude/

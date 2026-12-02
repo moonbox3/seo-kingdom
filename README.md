@@ -1,0 +1,104 @@
+# seo-kingdom
+
+A Claude Code plugin for a weekly SEO and AI-visibility loop across one or more sites. It mines Google Search Console for work, checks whether AI assistants name, cite or recommend you, picks one page to improve each week, and keeps a changelog so you can measure the result.
+
+## Skills
+
+| skill | what it does | cadence |
+|---|---|---|
+| `/seo-kingdom:site-setup` | profile, one-sentence positioning, 30 buyer questions, GSC hookup, AI-crawler access check | once per site |
+| `/seo-kingdom:opportunities` | GSC → CTR gaps, long questions, comparison queries, positions 4–20, decay, cannibalisation, prune, internal links | weekly (called by weekly) |
+| `/seo-kingdom:ai-visibility` | buyer questions → OpenAI API + Claude subagents (+ optional browser sweep) → recommended / cited / named / missing | weekly (called by weekly) |
+| `/seo-kingdom:weekly` | **the main loop**: measure last change → pick ONE page → draft → approve → ship → changelog | weekly |
+| `/seo-kingdom:offsite` | drafts for listicle outreach, Reddit, profile consistency, YouTube (never sends) | every 2–4 weeks |
+| `/seo-kingdom:agent-install-test` | can a clean coding agent install your product from your docs? | after doc changes |
+
+## Prerequisites
+
+- [Claude Code](https://claude.com/claude-code)
+- Python 3.10+
+- [`uv`](https://docs.astral.sh/uv/), used to run `gsc_pull.py` (its dependencies are declared as inline script metadata)
+- For Search Console data: a Google Cloud project with the Search Console API enabled (see [GSC setup](skills/opportunities/references/gsc-setup.md))
+- For the OpenAI visibility engine: an `OPENAI_API_KEY` (paid API). The default model is `gpt-5`; override it with `SEO_OPENAI_MODEL`.
+
+## Install
+
+```bash
+claude plugin marketplace add moonbox3/seo-kingdom
+claude plugin install seo-kingdom@seo-kingdom
+```
+
+Update:
+
+```bash
+claude plugin marketplace update seo-kingdom && claude plugin update seo-kingdom@seo-kingdom
+```
+
+Start a new session after installing or updating.
+
+## Quickstart
+
+Steps 1–2 run in your terminal, once. Steps 3–5 are typed into a Claude Code session.
+
+1. **Search Console** (recommended). Create an OAuth client by following [GSC setup](skills/opportunities/references/gsc-setup.md), then sign in yourself. The command opens Google's sign-in in your browser; the agent never handles your Google password:
+
+   ```bash
+   uv run ~/.claude/plugins/marketplaces/seo-kingdom/scripts/gsc_pull.py auth
+   ```
+
+   Your site must already be a verified property in Search Console. No API access? The skills can work from the CSV exports instead (see the fallback in the setup guide).
+
+2. **OpenAI key** (for the OpenAI visibility engine). Put `OPENAI_API_KEY=...` (and optionally `SEO_OPENAI_MODEL=...`) in `~/.config/seo-kingdom/.env`, then `chmod 600 ~/.config/seo-kingdom/.env`. Exported environment variables take priority over the file.
+
+3. **`/seo-kingdom:site-setup <domain>`**: an interview. Claude asks about your product, who it's for and not for, competitors and dated facts, then writes `profile.md`, about 30 tracked buyer questions, and `site.json`, connects Search Console, and checks that AI crawlers can read your pages. Set `repo` in `site.json` to your site's source checkout if you want the weekly loop to edit pages for you.
+
+4. **`/seo-kingdom:ai-visibility <domain>`**: records a baseline of whether AI assistants recommend, cite, name or miss you.
+
+5. **Each week: `/seo-kingdom:weekly <domain>`.** See below.
+
+## A typical week
+
+`/seo-kingdom:weekly <domain>` refreshes Search Console and AI-visibility data, checks how last week's change did, and picks **one** page to improve. It shows you the proposed change (title, H1, a question heading with a direct answer, comparison block, internal links) and **stops until you approve**.
+
+- If `site.json` has a `repo`, it edits the files there on a new `seo/<date>-<slug>` branch. It doesn't commit or push unless you ask.
+- Otherwise it gives you the change to apply yourself.
+- After you deploy, request indexing for the page in Search Console's URL Inspection. The API can't do it, so this step is yours.
+- Every change is logged in `changelog.md`, so next week's run can measure it.
+
+Every 2–4 weeks, `/seo-kingdom:offsite <domain>` drafts outreach for the pages AI assistants cite. You review and send them yourself.
+
+## Where data lives
+
+Code runs from the installed plugin folder. Your per-site data lives outside it:
+
+```
+~/.seo-kingdom/sites/<domain>/
+  site.json  profile.md  questions.md  changelog.md  citations.csv
+  data/gsc/<date>/*.csv   data/bing/   runs/<date>/{opportunities.md, ai-access.md, visibility/…}
+```
+
+Set `SEO_KINGDOM_HOME` to use a different data folder. Credentials (GSC OAuth client and token, `.env`) live in `~/.config/seo-kingdom/`, never in the data folder or the repo.
+
+## Local development
+
+```bash
+git clone https://github.com/moonbox3/seo-kingdom
+claude plugin marketplace add ./seo-kingdom
+claude plugin install seo-kingdom@seo-kingdom
+```
+
+Installed plugins run from a cached copy, so after editing a skill run the update command above and start a new session.
+
+Codex users can run `scripts/link-skills.sh`, which symlinks each skill into `~/.codex/skills` as `seo-<skill>`. Codex supports only the `openai-api` visibility engine.
+
+## Responsible use
+
+- **OpenAI engine:** your tracked questions are sent to OpenAI whenever it runs.
+- **AI access check:** `ai_access_check.py` requests pages using AI-crawler user agents (GPTBot, ClaudeBot, PerplexityBot, …). Run it only against sites you own or are authorised to test.
+- **Browser sweep:** the optional sweep drives ChatGPT, Gemini, Perplexity, Google and similar products in a browser. That may conflict with those services' terms. It is off by default, and you are responsible for whether you run it.
+- **Off-site:** `offsite` only drafts emails, replies and profile text. It never sends, posts or comments.
+- **Agent install test:** `agent-install-test` runs a coding agent that installs and executes third-party packages. Run it in a sandbox or throwaway environment.
+
+## License
+
+[MIT](LICENSE)

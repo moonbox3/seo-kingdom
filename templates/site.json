@@ -1,0 +1,32 @@
+{
+  "domain": "example.com",
+  "gsc_property": "sc-domain:example.com",
+  "brand_names": [
+    "Example",
+    "Example App"
+  ],
+  "competitors": [
+    "Competitor A",
+    "Competitor B"
+  ],
+  "sitemap": "https://example.com/sitemap.xml",
+  "key_urls": [
+    "https://example.com/",
+    "https://example.com/pricing"
+  ],
+  "profile_urls": {
+    "github": "",
+    "g2": "",
+    "capterra": "",
+    "crunchbase": "",
+    "linkedin": "",
+    "producthunt": ""
+  },
+  "repo": "",
+  "agent_install": {
+    "enabled": false,
+    "docs_url": "",
+    "task": "Install the product and run its hello-world example"
+  },
+  "owned_urls": []
+}
