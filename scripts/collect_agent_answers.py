@@ -90,6 +90,7 @@ def main():
 
     qs = {q["id"]: q for q in parse_questions(site_dir(a.site) / "questions.md")}
     out = run_dir(a.site) / "visibility" / f"{a.engine}.jsonl"
+    out.parent.mkdir(parents=True, exist_ok=True)
     existing = {}
     if out.exists():
         for ln in out.read_text().splitlines():
