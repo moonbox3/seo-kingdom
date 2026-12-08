@@ -1,33 +1,34 @@
 # seo-kingdom
 
-A plugin for **Claude Code** and **Codex** that runs a weekly SEO and AI-visibility loop across one or more sites. It mines Google Search Console for work, checks whether AI assistants name, cite or recommend you, picks one page to improve each week, and keeps a changelog so you can measure the result.
+A plugin for **Claude Code**, **Codex** and **Antigravity** that runs a weekly SEO and AI-visibility loop across one or more sites. It mines Google Search Console for work, checks whether AI assistants name, cite or recommend you, picks one page to improve each week, and keeps a changelog so you can measure the result.
 
 ## For AI agents
 
 If you were asked to "install seo-kingdom" or "set up seo-kingdom for <domain>":
 
-1. **Know your tool.** You are running in Claude Code or Codex. If unsure: `CLAUDECODE=1` in your shell means Claude Code.
-2. **Check prerequisites first:** `uv --version`, `python3 --version` (3.10+), and `claude --version` or `codex --version` (Codex CLI 0.169+). If anything is missing or too old, tell the user what to install and stop. Don't install system tools yourself.
+1. **Know your tool.** You are running in Claude Code, Codex or Antigravity. If unsure: `CLAUDECODE=1` in your shell means Claude Code; `ANTIGRAVITY_LS_ADDRESS` set means Antigravity.
+2. **Check prerequisites first:** `uv --version`, `python3 --version` (3.10+), and `claude --version`, `codex --version` (Codex CLI 0.169+) or `agy --version` (Antigravity CLI). If anything is missing or too old, tell the user what to install and stop. Don't install system tools yourself.
 3. **Install** (skip if the seo-kingdom skills are already available to you):
    - Claude Code: `claude plugin marketplace add moonbox3/seo-kingdom && claude plugin install seo-kingdom@seo-kingdom`
    - Codex: `codex plugin marketplace add moonbox3/seo-kingdom && codex plugin add seo-kingdom@seo-kingdom`
-   - From a local checkout: use the checkout's path instead of `moonbox3/seo-kingdom`.
-4. **Stop after installing.** Skills load only in a new session. Tell the user to start a new session and ask again ("set up seo-kingdom for <domain>"). Don't try to run the skills in this session.
-5. **Set up the site:** run the site-setup skill (`/seo-kingdom:site-setup <domain>` in Claude Code; in Codex, the seo-kingdom `site-setup` skill). It tells you every command to run.
+   - Antigravity: `agy plugin install https://github.com/moonbox3/seo-kingdom`
+   - From a local checkout: use the checkout's path instead of `moonbox3/seo-kingdom` (for Antigravity, instead of the GitHub URL).
+4. **Stop after installing.** Skills load only in a new session. Tell the user to start a new session (in Antigravity, a new conversation) and ask again ("set up seo-kingdom for <domain>"). Don't try to run the skills in this session.
+5. **Set up the site:** run the site-setup skill (`/seo-kingdom:site-setup <domain>` in Claude Code; in Codex or Antigravity, the seo-kingdom `site-setup` skill). It tells you every command to run.
 6. **Hand over exactly three steps**, stop, and wait for the user on each:
    - creating a Google Cloud OAuth Desktop client and saving its JSON to `~/.config/seo-kingdom/gsc-client-secret.json` (give them the console steps in [GSC setup](skills/opportunities/references/gsc-setup.md); you then check the file and `chmod 600` it);
    - signing in to Google in the browser window that `gsc_pull.py auth` opens (you run the command; it blocks until they finish);
    - pasting API keys into `~/.config/seo-kingdom/.env` (only if they want an API visibility engine; you create the file with commented placeholders and they paste the values).
 7. **Never handle secrets.** Don't ask for, read, print or write a password or API key value. Check key presence only.
 8. **Paths:** per-site data in `~/.seo-kingdom/sites/<domain>/` (`SEO_KINGDOM_HOME` overrides `~/.seo-kingdom`); credentials in `~/.config/seo-kingdom/` (`SEO_KINGDOM_CONFIG` overrides). Never put credentials in the data folder or a repo.
-9. **Codex sandbox:** the scripts call Google, OpenAI and Anthropic, and `auth` listens on a localhost port for Google's redirect. If the sandbox blocks that, request approval for the command; don't work around it.
+9. **Codex and Antigravity sandboxes:** the scripts call Google, OpenAI and Anthropic, and `auth` listens on a localhost port for Google's redirect. If the sandbox blocks that, request approval for the command; don't work around it.
 10. No Search Console API access? site-setup falls back to CSV exports the user downloads.
 
 ## Skills
 
 For what each skill does step by step, and how the tracked questions are used, see [docs/usage.md](docs/usage.md).
 
-Skill names below are the Claude Code commands. In Codex, ask for a skill in plain language (for example "run the seo-kingdom weekly loop for example.com") or pick it from Codex's skill list.
+Skill names below are the Claude Code commands. In Codex or Antigravity, ask for a skill in plain language (for example "run the seo-kingdom weekly loop for example.com") or pick it from the tool's skill list.
 
 | skill | what it does | cadence |
 |---|---|---|
@@ -40,11 +41,11 @@ Skill names below are the Claude Code commands. In Codex, ask for a skill in pla
 
 ## Prerequisites
 
-- [Claude Code](https://claude.com/claude-code) or [Codex](https://developers.openai.com/codex) (CLI 0.169 or later, which supports plugins)
+- [Claude Code](https://claude.com/claude-code), [Codex](https://developers.openai.com/codex) (CLI 0.169 or later, which supports plugins) or [Antigravity](https://antigravity.google) (with its `agy` CLI, used to install the plugin)
 - Python 3.10+
 - [`uv`](https://docs.astral.sh/uv/), used to run `gsc_pull.py` and `anthropic_visibility.py` (their dependencies are declared as inline script metadata)
 - For Search Console data: a Google Cloud project with the Search Console API enabled (see [GSC setup](skills/opportunities/references/gsc-setup.md))
-- For the API visibility engines (optional): `OPENAI_API_KEY` for `openai-api`, `ANTHROPIC_API_KEY` for `anthropic-api`, or both. Each is a paid API. Default models are `gpt-5` and `claude-opus-5-5`; override them with `SEO_OPENAI_MODEL` / `SEO_ANTHROPIC_MODEL`. Reasoning effort: `SEO_OPENAI_REASONING` (e.g. `low` / `medium` / `high`; unset uses the model's default) and `SEO_ANTHROPIC_EFFORT` (`low` / `medium` / `high` / `xhigh` / `max`; default `medium`). Neither key is needed for the `claude-code` engine inside Claude Code. In Codex, the API engines are the only visibility engines, so set at least one key.
+- For the API visibility engines (optional): `OPENAI_API_KEY` for `openai-api`, `ANTHROPIC_API_KEY` for `anthropic-api`, or both. Each is a paid API. Default models are `gpt-5` and `claude-opus-5-5`; override them with `SEO_OPENAI_MODEL` / `SEO_ANTHROPIC_MODEL`. Reasoning effort: `SEO_OPENAI_REASONING` (e.g. `low` / `medium` / `high`; unset uses the model's default) and `SEO_ANTHROPIC_EFFORT` (`low` / `medium` / `high` / `xhigh` / `max`; default `medium`). Neither key is needed for the `claude-code` engine inside Claude Code. In Codex and Antigravity, the API engines are the only visibility engines, so set at least one key.
 
 ## Install
 
@@ -82,6 +83,24 @@ codex plugin marketplace upgrade seo-kingdom && codex plugin add seo-kingdom@seo
 
 Start a new Codex session after installing or updating. The scripts call Search Console, OpenAI and Anthropic, so they need network access: if Codex's sandbox blocks it, approve those commands when Codex asks.
 
+### Antigravity
+
+Install the plugin with the Antigravity CLI (`agy`; see [Antigravity's getting started](https://antigravity.google/docs/getting-started) if you don't have it):
+
+```bash
+agy plugin install https://github.com/moonbox3/seo-kingdom
+```
+
+`agy` converts the plugin and installs it to `~/.gemini/config/plugins/seo-kingdom`, where the Antigravity CLI, app and IDE all find it. Check it with `agy plugin list`: seo-kingdom should be enabled with 6 skills.
+
+Update (there is no `agy plugin update`, so reinstall):
+
+```bash
+agy plugin uninstall seo-kingdom && agy plugin install https://github.com/moonbox3/seo-kingdom
+```
+
+Start a new conversation after installing or updating. If Antigravity's terminal sandbox blocks the scripts' network calls or the localhost sign-in, approve those commands when it asks.
+
 ## Quickstart
 
 Install the plugin (see [Install](#install)) and start a new session. Then ask your agent:
@@ -90,7 +109,7 @@ Install the plugin (see [Install](#install)) and start a new session. Then ask y
 
 You can also ask it to "install seo-kingdom" first; it follows [For AI agents](#for-ai-agents).
 
-The agent runs `/seo-kingdom:site-setup` (in Codex, the `site-setup` skill), which:
+The agent runs `/seo-kingdom:site-setup` (in Codex or Antigravity, the `site-setup` skill), which:
 
 - checks `uv` and Python, and creates your site folder
 - connects Search Console: runs the sign-in command, then lists your properties to pick the right one
@@ -103,7 +122,7 @@ You'll be asked to do three things yourself, because they need your own accounts
 
 1. **Create a Google OAuth client.** In the Google Cloud console, enable the Search Console API and create an OAuth client of type Desktop app, then save its JSON as `~/.config/seo-kingdom/gsc-client-secret.json`. The agent gives you the exact steps (also in [GSC setup](skills/opportunities/references/gsc-setup.md)). Your site must already be a verified property in Search Console. No API access? The skills can work from Search Console's CSV exports instead.
 2. **Sign in to Google** in the browser window that opens. The agent never sees your password.
-3. **Paste API keys** (optional) into `~/.config/seo-kingdom/.env`: `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or both. Each is a paid API; optionally override the models with `SEO_OPENAI_MODEL` / `SEO_ANTHROPIC_MODEL` (defaults `gpt-5` / `claude-opus-5-5`) and the reasoning effort with `SEO_OPENAI_REASONING` / `SEO_ANTHROPIC_EFFORT`. Exported environment variables take priority over the file. Neither key is needed for the `claude-code` engine inside Claude Code; in Codex, set at least one. Never paste a key into the chat.
+3. **Paste API keys** (optional) into `~/.config/seo-kingdom/.env`: `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or both. Each is a paid API; optionally override the models with `SEO_OPENAI_MODEL` / `SEO_ANTHROPIC_MODEL` (defaults `gpt-5` / `claude-opus-5-5`) and the reasoning effort with `SEO_OPENAI_REASONING` / `SEO_ANTHROPIC_EFFORT`. Exported environment variables take priority over the file. Neither key is needed for the `claude-code` engine inside Claude Code; in Codex or Antigravity, set at least one. Never paste a key into the chat.
 
 Set `repo` in `site.json` to your site's source checkout if you want the weekly loop to edit pages for you. After setup, run **`/seo-kingdom:weekly <domain>` each week** (see below).
 
@@ -140,6 +159,9 @@ P="$(ls -d "${CLAUDE_CONFIG_DIR:-$HOME/.claude}"/plugins/cache/seo-kingdom/seo-k
 ```
 ```bash
 P="$(ls -d "${CODEX_HOME:-$HOME/.codex}"/plugins/cache/seo-kingdom/seo-kingdom/*/ | sort -V | tail -1)"    # Codex
+```
+```bash
+P=~/.gemini/config/plugins/seo-kingdom   # Antigravity
 ```
 ```bash
 P=~/path/to/seo-kingdom   # a clone of this repo
@@ -183,8 +205,11 @@ claude plugin marketplace add ./seo-kingdom && claude plugin install seo-kingdom
 ```bash
 codex plugin marketplace add ./seo-kingdom && codex plugin add seo-kingdom@seo-kingdom
 ```
+```bash
+agy plugin install ./seo-kingdom
+```
 
-Both tools may run an installed plugin from a cached copy rather than your checkout, so after editing a skill, bump `version` in both `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json`, run the update command for your tool, and start a new session.
+All three tools run an installed copy rather than your checkout, so after editing a skill, bump `version` in both `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` (Antigravity reads the Claude manifest), run the update command for your tool, and start a new session. Check the result with `agy plugin validate ./seo-kingdom`; its error that this "looks like a Claude Code plugin" is expected, because `agy plugin install` converts it.
 
 ## Responsible use
 
