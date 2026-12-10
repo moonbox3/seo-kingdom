@@ -173,8 +173,10 @@ Run every script with `uv run`. Two of them (`gsc_pull.py`, `anthropic_visibilit
 |---|---|
 | `new_site.py` | creates the site folder from the templates; never overwrites existing files |
 | `gsc_pull.py auth` / `properties` / `pull` | Google sign-in (opens your browser and waits) / list the Search Console properties you can see / pull Search Console data (read-only) |
-| `opportunities.py` | turns a Search Console pull into ranked work queues |
-| `ai_access_check.py` | checks whether AI crawlers can reach and read your important pages; run it only on sites you own or may test |
+| `opportunities.py` | turns a Search Console pull into ranked work queues, plus brand vs non-brand and page 2–3 trends |
+| `ai_access_check.py` | checks whether search and AI crawlers can reach, read and index your important pages (robots.txt per crawler, bot walls, noindex, canonicals, raw HTML); run it only on sites you own or may test |
+| `launch_check.py` | day-1 check for a new domain: one canonical host in one redirect, robots.txt `Sitemap:`, sitemap structure and `lastmod`, canonical = sitemap = internal-link URL, WebSite/Organization markup, favicon |
+| `indexnow.py key` / `check` / `submit` | makes and verifies an IndexNow key, then submits changed URLs to Bing and the other IndexNow engines (dry run unless `--send`) |
 | `openai_visibility.py` | asks each tracked question through the OpenAI API with web search (needs `OPENAI_API_KEY`) |
 | `anthropic_visibility.py` | asks each tracked question through the Claude API with web search (needs `ANTHROPIC_API_KEY`) |
 | `collect_agent_answers.py` | turns the Claude Code subagents' answers into `claude-code.jsonl` records |
@@ -214,7 +216,8 @@ All three tools run an installed copy rather than your checkout, so after editin
 ## Responsible use
 
 - **API engines:** your tracked questions are sent to OpenAI and/or Anthropic whenever the `openai-api` / `anthropic-api` engines run.
-- **AI access check:** `ai_access_check.py` requests pages using AI-crawler user agents (GPTBot, ClaudeBot, PerplexityBot, …). Run it only against sites you own or are authorised to test.
+- **AI access check:** `ai_access_check.py` requests pages using AI search-crawler user agents (OAI-SearchBot, Claude-SearchBot, PerplexityBot). Run it only against sites you own or are authorised to test. `launch_check.py` only sends ordinary browser requests.
+- **IndexNow:** `indexnow.py submit` sends URLs to the IndexNow API only with `--send`; without it, it prints what it would send.
 - **Browser sweep:** the optional sweep drives ChatGPT, Gemini, Perplexity, Google and similar products in a browser. That may conflict with those services' terms. It is off by default, and you are responsible for whether you run it.
 - **Off-site:** `offsite` only drafts emails, replies and profile text. It never sends, posts or comments.
 - **Agent install test:** `agent-install-test` runs a coding agent that installs and executes third-party packages. Run it in a sandbox or throwaway environment.

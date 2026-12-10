@@ -1,6 +1,6 @@
 ---
 name: site-setup
-description: One-time onboarding of a website into the seo-kingdom loop. Interviews the user to write the site's positioning profile (the one-sentence pitch, who it's for and not for, facts with dates, competitors, honest tradeoffs) and ~30 tracked buyer questions plus branded prompts, connects Search Console, and checks that AI crawlers can read the site. Use when the user says "set up seo-kingdom for <domain>", "set up seo for <domain>", "add a site to seo-kingdom", "onboard <domain>", or when another seo-kingdom skill finds no site folder for the domain.
+description: One-time onboarding of a website into the seo-kingdom loop. Interviews the user to write the site's positioning profile (the one-sentence pitch, who it's for and not for, facts with dates, competitors, honest tradeoffs) and ~30 tracked buyer questions plus branded prompts, connects Search Console, checks that search engines and AI crawlers can reach, read and index the site, and for a new domain runs a launch check (one canonical host, redirects, sitemaps, canonicals, entity markup) with a day-1 checklist. Use when the user says "set up seo-kingdom for <domain>", "set up seo for <domain>", "add a site to seo-kingdom", "onboard <domain>", "launch check", "new domain seo", or when another seo-kingdom skill finds no site folder for the domain.
 ---
 
 # seo-kingdom:site-setup
@@ -14,7 +14,7 @@ S="$D/sites/<domain>"
 C="${SEO_KINGDOM_CONFIG:-$HOME/.config/seo-kingdom}"  # credentials (OAuth client + token, .env)
 ```
 
-You run every command in this skill yourself. Only three things are the user's, because they need the user's own accounts: creating the Google OAuth client (step 3a), signing in to Google (step 3b), and pasting API keys (step 4). For each one, tell the user exactly what to do, **stop and wait** for them, then check the result yourself.
+You run every command in this skill yourself. Only three things are the user's, because they need the user's own accounts: creating the Google OAuth client (step 3a), signing in to Google (step 3b), and pasting API keys (step 4). For a new domain, the account steps in `references/new-domain.md` part B are theirs too. For each one, tell the user exactly what to do, **stop and wait** for them, then check the result yourself.
 
 ## Steps
 
@@ -25,7 +25,7 @@ You run every command in this skill yourself. Only three things are the user's, 
 3. **Connect Search Console.** Follow `$P/skills/opportunities/references/gsc-setup.md`. First try `uv run "$P/scripts/gsc_pull.py" properties`: if it lists properties, it's already connected; go to step 4. Otherwise ask whether the user wants API access (recommended) or will use CSV exports (the fallback at the end of that file; then skip to step 4).
    a. **OAuth client (user).** If `$C/gsc-client-secret.json` doesn't exist, give the user part A of gsc-setup.md (the Google Cloud console steps) and wait. When they say it's saved, check it exists and run `chmod 600 "$C/gsc-client-secret.json"` yourself. Never print its contents.
    b. **Sign-in (you run it, user signs in).** Tell the user a browser window is opening for Google sign-in and that you never see their password. Then run `uv run "$P/scripts/gsc_pull.py" auth` in the background or with a timeout of at least 10 minutes: it starts a temporary localhost server and blocks until the user finishes signing in. If no window opens, give them the URL it prints (it must be opened on this machine). In a Codex sandbox, ask for network approval for this command.
-   c. **Verify.** Run `uv run "$P/scripts/gsc_pull.py" properties` and use its output for `gsc_property` in step 5. If the domain isn't listed, the account can't see it: ask the user to verify the site in Search Console or sign in with the right account.
+   c. **Verify.** Run `uv run "$P/scripts/gsc_pull.py" properties` and use its output for `gsc_property` in step 5. If the domain isn't listed, the account can't see it: ask the user to verify the site in Search Console or sign in with the right account. If the site isn't verified yet and the user controls DNS, recommend a **Domain property** (DNS TXT record; covers every subdomain and http/https) over a URL-prefix one.
 
 4. **API keys (optional; user pastes them).** The `openai-api` / `anthropic-api` visibility engines need `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` (paid APIs). In Claude Code they're optional (the `claude-code` engine needs no key); in Codex at least one is needed for `/seo-kingdom:ai-visibility`. Ask which engines the user wants; if none, skip this step.
    - If `$C/.env` doesn't exist, create it with placeholders only, then lock it down:
@@ -38,7 +38,7 @@ You run every command in this skill yourself. Only three things are the user's, 
    - Check presence only, without echoing anything from the file:
      `{ [ -n "$OPENAI_API_KEY" ] || grep -Eqs '^(export )?OPENAI_API_KEY=.+' "$C/.env"; } && echo "OPENAI_API_KEY set" || echo "OPENAI_API_KEY missing"` (same for `ANTHROPIC_API_KEY`). Never `cat`, `grep` without `-q`, or otherwise print or read key values.
 
-5. **Fill in `site.json`.** Fields: domain, `gsc_property` (`sc-domain:<domain>` or the URL-prefix form), brand names and aliases, competitors, sitemap, `key_urls` (home, pricing, top comparison and use-case pages), the profile URLs, `owned_urls` (see below), and `repo` (local path to the site's source, if the user has one; then the weekly loop can edit the site directly). Turn `agent_install` on only for products a coding agent would install.
+5. **Fill in `site.json`.** Fields: domain, `canonical_origin` (the one origin the site lives on, e.g. `https://example.com` or `https://www.example.com`), `gsc_property` (`sc-domain:<domain>` or the URL-prefix form), brand names and aliases, `brand_regex` (optional: the name plus common misspellings in lowercase, separated by `|`, e.g. `example|exmaple|example app`, with no `|` at either end; it splits brand from non-brand searches and also works in the Search Console UI), competitors, sitemap (the sitemap index if there is one), `key_urls` (home, pricing, top comparison and use-case pages, and at least one URL of every page template, each exactly as the canonical tag writes it), the profile URLs (GitHub, LinkedIn, X, YouTube and listing sites), `owned_urls` (see below), and `repo` (local path to the site's source, if the user has one; then the weekly loop can edit the site directly). Turn `agent_install` on only for products a coding agent would install. Leave `indexnow_key` empty; `indexnow.py key` fills it.
    - `owned_urls`: other URLs that are the user's own, so an AI citing them counts as **cited** (the domain and its subdomains already count). Matched as a substring of the cited URL, e.g. `docs.example.dev`, `github.com/example/example-app`, `apps.apple.com/app/example`, `marketplace.visualstudio.com/items?itemName=example.app`. Ask the user for their docs on another domain, app store pages, GitHub repo and marketplace listings. Keep entries specific: a bare `github.com` would count every GitHub citation as theirs.
    - `gsc_property`: pick it from the `properties` output in step 3c. If Search Console isn't connected, ask the user which property form they use.
 
@@ -57,9 +57,15 @@ You run every command in this skill yourself. Only three things are the user's, 
    - Add 4–8 branded prompts (price, X vs Y, alternatives, fit).
    - Give each question a stable ID (`b01`…, `r01`…). Show the list and let the user edit it before saving.
 
-8. **AI access check**. Only run it against a site the user owns or is authorised to test, because it requests pages with AI-crawler user agents (GPTBot, ClaudeBot, PerplexityBot):
-   `python3 $P/scripts/ai_access_check.py --site <domain> --expect '<price string>'`.
-   Report what it finds about robots.txt blocks, bot walls, pages that are empty until JavaScript runs, missing semantic tags, prices missing from the raw HTML, and missing "updated" dates. For a deeper technical audit, suggest a dedicated technical SEO tool.
+8. **Launch and access checks**. Only run them against a site the user owns or is authorised to test; the access check requests pages with AI search-crawler user agents (OAI-SearchBot, Claude-SearchBot, PerplexityBot):
+   ```bash
+   python3 $P/scripts/launch_check.py --site <domain>
+   python3 $P/scripts/ai_access_check.py --site <domain> --expect '<price string>'
+   ```
+   `launch_check` covers the canonical host and redirect hops, robots.txt's `Sitemap:` line, sitemap structure and `lastmod`, canonical vs sitemap vs internal-link agreement, homepage WebSite/Organization markup and the favicon. `ai_access_check` covers robots.txt rules per crawler, bot walls, noindex in headers or meta tags, canonicals, pages that are empty until JavaScript runs, missing semantic tags, prices missing from the raw HTML, and missing "updated" dates.
+   Report **Problems** first. A robots.txt block on a *search* crawler (Googlebot, Bingbot, OAI-SearchBot, Claude-SearchBot, PerplexityBot) is serious: that engine won't index the pages. Blocks on *user-triggered fetchers* (ChatGPT-User, Claude-User, Perplexity-User) and *training* crawlers (GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot) are the owner's choice and don't remove pages from search results, so mention them as notes, saying what each one does. For a deeper technical audit, suggest a dedicated technical SEO tool.
+
+   **New or relaunched domain** (or little Search Console data): also walk the user through `$P/skills/site-setup/references/new-domain.md` part B (Search Console, Bing import, Cloudflare, live URL test, indexing requests, IndexNow, analytics, profiles), and use part C, the order to build pages in, for the first weeks of `/seo-kingdom:weekly`.
 
 9. **Optional llms.txt**. If the user wants one, draft `llms.txt` from `profile.md` and `key_urls`: an H1 with the name, a blockquote with the one sentence, then sections of links with one line each. Tell them the evidence that it helps is thin, but it's cheap. Write it into `repo` if one is set; otherwise print it.
 

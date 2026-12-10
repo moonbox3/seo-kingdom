@@ -121,20 +121,21 @@ Once per site, before anything else. Ask your agent "set up seo-kingdom for <dom
    - honest tradeoffs: when each competitor genuinely wins
    Anything you don't know is written as `[NEEDS FACT]`. Claude never fills facts in itself.
 7. **Write `questions.md`** (Claude drafts; waits for you to edit). See [the tracked questions](#the-tracked-questions-explained). If GSC data is available, this step runs `/seo-kingdom:opportunities` first.
-8. **AI access check** (script). Only against a site you own or are authorised to test. `ai_access_check.py --expect '<price string>'` checks your key URLs for robots.txt blocks, bot walls, pages that are empty until JavaScript runs, missing semantic tags, the expected price missing from raw HTML, and missing "updated" dates. Claude reports the findings and may suggest a dedicated technical SEO tool for a deeper audit.
+8. **Launch and access checks** (scripts). Only against a site you own or are authorised to test. `launch_check.py` checks that every http/www variant reaches one canonical origin in one redirect, that robots.txt lists the sitemap, the sitemap's structure and `lastmod` dates, that each key URL's canonical, sitemap entry and internal links are the same string, the homepage's WebSite and Organization markup, and the favicon. `ai_access_check.py --expect '<price string>'` checks robots.txt rules per crawler (search crawlers, user-triggered fetchers and training crawlers; only blocking a search crawler counts as a problem), bot walls, noindex in headers or meta tags, canonicals, pages that are empty until JavaScript runs, missing semantic tags, the expected price missing from raw HTML, and missing "updated" dates. Claude reports the problems and may suggest a dedicated technical SEO tool for a deeper audit. For a new or relaunched domain, Claude also walks you through the day-1 checklist in `skills/site-setup/references/new-domain.md`: a Domain property in Search Console, importing into Bing Webmaster Tools, Cloudflare's AI crawler setting, the live URL test, requesting indexing, IndexNow and analytics.
 9. **Optional `llms.txt`** (Claude; only if you want one). Drafted from `profile.md` and `key_urls`. The skill tells you the evidence it helps is thin. Written into `repo` if set, otherwise printed.
 10. **Suggests a baseline**: run `/seo-kingdom:ai-visibility <domain>` now.
 
 ### What it writes
 - `$S/site.json`, `$S/profile.md`, `$S/questions.md`, `$S/changelog.md`, `$S/citations.csv`, `$S/data/gsc/`, `$S/data/bing/`, `$S/runs/`
-- `$S/runs/<date>/ai-access.md` and `ai-access.json`
+- `$S/runs/<date>/ai-access.md` and `ai-access.json`, `launch-check.md` and `launch-check.json`
 - `llms.txt` in your `repo`, only if you asked for it
 - outside the site folder, in `~/.config/seo-kingdom/`: `gsc-token.json` (written by `auth`) and a placeholder `.env` (only if you wanted API keys and it didn't exist)
 - if step 7 ran opportunities: `$S/data/gsc/<date>/*.csv` and `$S/runs/<date>/opportunities.md/.json`
 
 ### What it sends outside your machine
 - Search Console API calls (read-only scope), if connected, including the Google sign-in and token exchange during `auth`.
-- `ai_access_check.py` fetches `robots.txt`, `llms.txt` and each key URL from your site: once with a normal browser user agent and once each as GPTBot, ClaudeBot and PerplexityBot. A UA spoof only approximates what the real crawlers see, so a 403 is a strong signal and a 200 a weak one.
+- `ai_access_check.py` fetches `robots.txt`, `llms.txt` and each key URL from your site: once with a normal browser user agent and once each as OAI-SearchBot, Claude-SearchBot and PerplexityBot. A UA spoof only approximates what the real crawlers see, so a 403 is a strong signal and a 200 a weak one.
+- `launch_check.py` fetches your site's root on http/https and www/apex one redirect at a time, the key URLs and their trailing-slash variants, robots.txt, the sitemaps and the favicon, all with a normal browser user agent.
 - Claude may fetch your live pricing page to confirm facts.
 
 ### What it never does
@@ -153,24 +154,26 @@ Weekly (`weekly` calls its first two steps), or on its own when you want to see 
 - Search Console data: either API access (set up once during site-setup) or UI CSV exports placed in `$S/data/gsc/<YYYY-MM-DD>/`.
 
 ### What happens, step by step
-1. **Get fresh data** (script). If the newest folder in `data/gsc/` is more than 6 days old, `gsc_pull.py pull` downloads 16 months of queries, pages, and query+page pairs, plus the last 28 days and the 28 days before that per page. If it isn't authorised, Claude follows the setup guide: you create the OAuth client if needed, Claude runs `auth`, and **you** sign in to Google in the browser window it opens. Without the API, Claude asks you for the CSV exports: `Queries.csv` and `Pages.csv` for the last 16 months, the last 28 days' `Pages.csv` saved as `pages_recent.csv`, and the 28 days before that saved as `pages_prior.csv` (the same file names the API pull writes).
-2. **Analyse** (script). `opportunities.py --sitemap` builds 8 tables:
+1. **Get fresh data** (script). If the newest folder in `data/gsc/` is more than 6 days old, `gsc_pull.py pull` downloads 16 months of queries, pages, and query+page pairs, plus the last 28 days and the 28 days before that per page and per query, the site totals for both windows, and (where the API offers it) Google's generative-AI clicks and impressions (AI Overviews and AI Mode, one combined number). If it isn't authorised, Claude follows the setup guide: you create the OAuth client if needed, Claude runs `auth`, and **you** sign in to Google in the browser window it opens. Without the API, Claude asks you for the CSV exports: `Queries.csv` and `Pages.csv` for the last 16 months, the last 28 days' `Pages.csv` and `Queries.csv` saved as `pages_recent.csv` and `queries_recent.csv`, and the 28 days before that saved as `pages_prior.csv` and `queries_prior.csv` (the same file names the API pull writes).
+2. **Analyse** (script). `opportunities.py --sitemap` starts with a trend section (0): brand vs non-brand impressions and clicks for the last 28 days vs the 28 before (brand = `brand_regex` in site.json, or `brand_names`), how many queries moved from positions 11–30 into the top 10, and generative-AI numbers if pulled. It warns when Search Console reports one page under several URLs. Then 10 tables:
    1. CTR gaps: many impressions, CTR well below normal for the position
-   2. long questions (8+ words)
+   2. questions (starting with who/what/why/how/…, or 8+ words)
    3. comparison and buying-intent queries, flagged when at positions 4–20
    4. striking-distance pages (average position 4–20) with their top queries
    5. decaying pages (last 28 days vs prior 28 days)
    6. cannibalisation: one query split across several pages
    7. prune or merge candidates (under 20 impressions, plus sitemap URLs with none)
    8. internal link suggestions toward pages at positions 4–15
+   9. page 2–3 queries: non-brand, average position 11–30 in the last 28 days
+   10. per child sitemap, the share of listed URLs that got impressions
    Brand queries are left out of the gap tables.
 3. **Interpret** (Claude's judgment). For the top 3–5 rows of tables 1–4, Claude fetches the ranking page and checks whether it actually answers the query. It groups queries with the same intent into one opportunity, presents tables 6–7 as merge or delete proposals with a 301 target, and reads each source page in table 8, dropping links whose anchor wouldn't read naturally.
 4. **Report**. A short ranked list (page, evidence, proposed change, expected effect) with **one** recommendation for this week.
 
-The skill also gives you the two regexes (long questions, buying intent) to paste into the Search Console UI query filter if you want to look yourself.
+The skill also gives you the regexes (brand, questions, long questions, buying intent) to paste into the Search Console UI query filter if you want to look yourself.
 
 ### What it writes
-- `$S/data/gsc/<date>/queries.csv`, `pages.csv`, `query_page.csv`, `pages_recent.csv`, `pages_prior.csv`, `RANGE.txt` (API pull; under the CSV fallback you place `Queries.csv`, `Pages.csv`, `pages_recent.csv` and `pages_prior.csv` there yourself)
+- `$S/data/gsc/<date>/queries.csv`, `pages.csv`, `query_page.csv`, `pages_recent.csv`, `pages_prior.csv`, `queries_recent.csv`, `queries_prior.csv`, `query_page_recent.csv`, `totals.csv`, `ai_pages_recent.csv` (if available), `RANGE.txt` (API pull; under the CSV fallback you place `Queries.csv`, `Pages.csv` and the four 28-day files there yourself)
 - `$S/runs/<date>/opportunities.md` and `opportunities.json`
 
 ### What it sends outside your machine

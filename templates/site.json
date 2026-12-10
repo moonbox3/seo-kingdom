@@ -1,10 +1,12 @@
 {
   "domain": "example.com",
+  "canonical_origin": "https://example.com",
   "gsc_property": "sc-domain:example.com",
   "brand_names": [
     "Example",
     "Example App"
   ],
+  "brand_regex": "",
   "competitors": [
     "Competitor A",
     "Competitor B"
@@ -16,13 +18,16 @@
   ],
   "profile_urls": {
     "github": "",
+    "linkedin": "",
+    "x": "",
+    "youtube": "",
     "g2": "",
     "capterra": "",
     "crunchbase": "",
-    "linkedin": "",
     "producthunt": ""
   },
   "repo": "",
+  "indexnow_key": "",
   "agent_install": {
     "enabled": false,
     "docs_url": "",

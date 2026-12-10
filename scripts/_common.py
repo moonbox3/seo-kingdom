@@ -22,7 +22,7 @@ def _load_env_file(path: Path) -> None:
     """KEY=value lines; real environment variables win. Values are never printed."""
     if not path.is_file():
         return
-    for line in path.read_text().splitlines():
+    for line in path.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
@@ -57,7 +57,7 @@ def load_site(domain: str) -> dict:
     p = site_dir(domain) / "site.json"
     if not p.exists():
         die(f"missing {p}")
-    cfg = json.loads(p.read_text())
+    cfg = json.loads(p.read_text(encoding="utf-8"))
     cfg.setdefault("domain", domain)
     cfg.setdefault("brand_names", [])
     cfg.setdefault("competitors", [])
@@ -129,7 +129,7 @@ def read_metrics_csv(path: Path) -> list[dict]:
 
 def write_csv(path: Path, rows: list[dict], fields: list[str]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", newline="") as f:
+    with path.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
         w.writeheader()
         w.writerows(rows)
@@ -143,7 +143,7 @@ _Q_LINE = re.compile(r"^\s*[-*]\s*\[([A-Za-z0-9_-]+)\]\s*(.+?)\s*$")
 def parse_questions(path: Path) -> list[dict]:
     """Lines like `- [b01] question` under `## Buyer questions` / `## Branded prompts`."""
     qs, kind = [], "buyer"
-    for line in path.read_text().splitlines():
+    for line in path.read_text(encoding="utf-8").splitlines():
         if line.startswith("#"):
             low = line.lower()
             kind = "branded" if "brand" in low else "buyer" if "buyer" in low else kind

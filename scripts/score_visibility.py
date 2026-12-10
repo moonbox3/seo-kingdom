@@ -34,7 +34,7 @@ def name_re(names):
 def load_records(vdir: Path) -> list[dict]:
     recs = []
     for f in sorted(vdir.glob("*.jsonl")):
-        for n, line in enumerate(f.read_text().splitlines(), 1):
+        for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
             if not line.strip():
                 continue
             try:
@@ -83,7 +83,7 @@ def main():
     judg = {}
     jf = vdir / "judgments.csv"
     if jf.exists():
-        with jf.open(newline="") as f:
+        with jf.open(newline="", encoding="utf-8-sig") as f:
             for row in csv.DictReader(f):
                 judg[row["id"]] = row
 
@@ -120,7 +120,7 @@ def main():
     cfields = ["date", "engine", "question_id", "kind", "url", "domain", "is_own", "title"]
     old = []
     if cit.exists():
-        with cit.open(newline="") as f:
+        with cit.open(newline="", encoding="utf-8-sig", errors="replace") as f:  # older files may be cp1252
             old = [row for row in csv.DictReader(f) if row.get("date") != a.date]
     new = [{"date": a.date, "engine": r["engine"], "question_id": r["question_id"], "kind": r["kind"],
             "url": c["url"], "domain": host_of(c["url"]), "is_own": is_own(c["url"]),
@@ -131,7 +131,7 @@ def main():
     prev_best, prev_date = {}, None
     for d in sorted((sd / "runs").iterdir(), reverse=True):
         if d.name < a.date and (d / "visibility" / "scored.csv").exists():
-            with (d / "visibility" / "scored.csv").open(newline="") as f:
+            with (d / "visibility" / "scored.csv").open(newline="", encoding="utf-8-sig", errors="replace") as f:
                 prev_best = best_by_q(list(csv.DictReader(f)))
             prev_date = d.name
             break
@@ -205,7 +205,7 @@ def main():
                "\n".join(f"- {i}" for i in pending) + "\n"]
     if errors:
         md += ["## Errors\n", md_table(errors, ["id", "error"])]
-    (vdir / "summary.md").write_text("\n".join(md))
+    (vdir / "summary.md").write_text("\n".join(md), encoding="utf-8")
     print(vdir / "summary.md")
     for s in summary_rows:
         print(f"  {s['engine']}: rec={s['recommended']} cited={s['cited']} named={s['named']} "

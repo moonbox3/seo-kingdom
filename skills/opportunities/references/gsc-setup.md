@@ -47,7 +47,8 @@ It lists each property and permission level. Use it to pick `gsc_property` for `
 - If the consent screen stays in "Testing", Google expires the refresh token after 7 days and `pull` fails with "the Search Console token … expired or was revoked". Re-run B. Publishing the app (it can stay unverified for personal use) stops the 7-day expiry.
 - **CSV fallback:** without the API, the user exports from Performance → Search results → Export → CSV, three times, into one folder `~/.seo-kingdom/sites/<domain>/data/gsc/<YYYY-MM-DD>/` (or `$SEO_KINGDOM_HOME/sites/...` if set):
   1. Date **Last 16 months**: keep `Queries.csv` and `Pages.csv` as they are.
-  2. Date **Last 28 days**: save its `Pages.csv` as `pages_recent.csv`. The weekly loop measures last week's change from this file, and the decay table uses it.
-  3. Date **Custom**, the 28 days just before that window: save its `Pages.csv` as `pages_prior.csv` (decay table only).
+  2. Date **Last 28 days**: save its `Pages.csv` as `pages_recent.csv` and its `Queries.csv` as `queries_recent.csv`. The weekly loop measures last week's change from `pages_recent.csv`, and the decay, trend and page 2–3 tables use them.
+  3. Date **Custom**, the 28 days just before that window: save its `Pages.csv` as `pages_prior.csv` and its `Queries.csv` as `queries_prior.csv`.
 
-  These are the same files `gsc_pull.py pull` writes. Without `query_page.csv` you lose the per-page query breakdown and the internal-link suggestions.
+  These are the same files `gsc_pull.py pull` writes. Without `query_page.csv` you lose the per-page query breakdown and the internal-link suggestions; without `query_page_recent.csv` the page 2–3 table can't name the page that ranks now; without `totals.csv` the trend table can't show site totals or generative-AI numbers (read those off the Performance and Generative AI reports instead).
+- **Generative AI data:** `gsc_pull.py pull` asks the API for Google's generative AI features (AI Overviews and AI Mode, one combined number) and writes them to `totals.csv` and `ai_pages_recent.csv`. If the property or API version doesn't offer it, the pull says so and carries on; the Search Console UI's Generative AI report has the same numbers.

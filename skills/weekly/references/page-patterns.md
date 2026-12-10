@@ -29,7 +29,16 @@ Benchmarks, survey results or time-saved figures, each with "as of <Month YYYY>"
 
 ## Freshness
 - Show a visible `Published <date> · Updated <date>` line in the text, matched by `dateModified` in the JSON-LD if the site uses schema.
+- In the sitemap, change `lastmod` only for pages whose content meaningfully changed. Stamping every URL on each deploy teaches Google to ignore it.
 - Check pricing and screenshots on every refresh.
+
+## Links and URLs
+- Internal links are real `<a href="…">` elements; Google doesn't follow `onclick` handlers or buttons that change the URL in JavaScript.
+- The canonical tag, the sitemap URL and every internal link to a page use the exact same string: https, the one canonical host, the same trailing slash, no parameters.
+- A new page gets at least two internal links the day it ships, with anchor text that says what the page is.
+
+## Homepage entity markup
+JSON-LD on the homepage: `WebSite` with `name` (and `alternateName` for other common forms of the name), which is Google's main input for the site name in results; and `Organization` with `logo` and `sameAs` listing every profile the site owns (GitHub, LinkedIn, X, YouTube, listing sites). It won't rank a page on its own; it ties the brand name to the domain. Validate with Google's Rich Results Test.
 
 ## Programmatic pages
 Only build them with a tight template, **unique data on each URL**, internal links built in, and a liftable direct answer in each one. If the unique data isn't there, don't build them.

@@ -35,14 +35,19 @@ For the last changelog entry whose **Result** is still empty: compare its baseli
 - The change needs ~2–4 weeks to show in GSC. If it shipped fewer than 14 days ago, write "too early" plus whatever moved.
 
 ## 4. Pick ONE page
-Gather candidates in this priority order. The first rule that matches, with strong evidence, wins:
+**New-domain mode.** If the homepage isn't indexed yet, or `$O` table 0 shows fewer than ~500 non-brand impressions in the last 28 days, the site has too little data for the rules below. Instead:
+- First, any **Problem** in the newest `$S/runs/<date>/launch-check.md` (re-run `launch_check.py` if it's older than a month). A noindex, a redirect chain or a missing sitemap outranks any page.
+- Then the next missing page from the build order in `$P/skills/site-setup/references/new-domain.md` part C: the ~5 brand pages, then the ~10 buying-intent pages. These are new pages, and that's allowed here. If the user wants to ship the brand pages together, draft them as one change; each page still goes through steps 6–7.
+- Switch to the rules below once non-brand impressions pass ~500 a month or the build order is done.
+
+Otherwise, gather candidates in this priority order. The first rule that matches, with strong evidence, wins:
 1. **An AI states a wrong fact** about us (`$V/summary.md` → wrong facts). Fix our own page so the correct number can't be missed. If the bad claim comes from a third-party page, add it to the `/seo-kingdom:offsite` queue as well.
 2. **The AI cites the wrong page of ours**, e.g. an old blog post when a better comparison page exists (`citations.csv`, or the Bing AI Performance export in `data/bing/`). Fix the cited page or point it at the better one; don't write a new page.
 3. **A comparison or buying-intent query at position 4–20** (`$O` table 3).
-4. **A long question with high impressions and few clicks** that the ranking page doesn't actually answer (tables 1–2).
-5. **A striking-distance page** whose title or H1 doesn't match the queries it gets (table 4).
+4. **A question with high impressions and few clicks** that the ranking page doesn't actually answer (tables 1–2).
+5. **A striking-distance page** whose title or H1 doesn't match the queries it gets (table 4), or a page holding several page 2–3 queries (table 9): improve the page that ranks before writing anything new.
 6. **A decaying page** with stale pricing, screenshots or dates (table 5).
-7. **A narrow use-case page that doesn't exist yet**, when several missing buyer questions (`$V/summary.md`) share one specific situation. This is the only case where a *new* page is allowed.
+7. **A narrow use-case page that doesn't exist yet**, when several missing buyer questions (`$V/summary.md`) share one specific situation. Outside new-domain mode, this is the only case where a *new* page is allowed.
 
 Show the **top 3 candidates**, each with its evidence and the expected gain. Recommend one and let the user choose.
 
@@ -55,8 +60,8 @@ Follow `$P/skills/weekly/references/page-patterns.md`. Produce a **diff-style pr
 - the title and H1, rewritten from the page's own top GSC queries
 - an H2 with the buyer's exact question, answered in the first two sentences with one concrete fact
 - for a comparison page: the first H2 is the buyer's question, followed by an honest ~100-word tradeoff that says when the competitor wins
-- a visible "Updated <Month YYYY>" line, plus refreshed prices and screenshots flagged for the user
-- an **internal-link table** (source | anchor | target | target position), 3–5 rows from `$O` table 8, each checked by reading the source page
+- a visible "Updated <Month YYYY>" line, plus refreshed prices and screenshots flagged for the user. If the site's sitemap sets `lastmod`, update it for this page only (never restamp every URL)
+- an **internal-link table** (source | anchor | target | target position), 3–5 rows from `$O` table 8, each checked by reading the source page; for a new page, at least two real `<a href>` links to it on the day it ships, with anchor text that names it, using the exact canonical URL
 - if you suggest `llms.txt` or a markdown version of the page, mark it as optional
 
 **Facts come only from `profile.md` or the user.** Mark anything else `[NEEDS FACT]` and ask for it.
@@ -71,16 +76,16 @@ Show the proposal and **stop**. Apply nothing until the user approves, and treat
 ## 9. After it ships
 Remind the user, with the exact URLs:
 - in GSC, URL Inspection → **Request indexing** for each changed page (only they can do this; there's no API for it)
-- Bing: submit through IndexNow if it's set up; otherwise use Bing Webmaster Tools → URL Submission
+- Bing and the other IndexNow engines: if `indexnow_key` is set in site.json, run `python3 $P/scripts/indexnow.py submit --site <d> --url <url1> [--url <url2> ...]` with every changed or new URL (a dry run), show the user, and add `--send` once they agree. Otherwise use Bing Webmaster Tools → URL Submission
 
 ## 10. Log it
 Add a new entry at the top of `$S/changelog.md` using the template in that file: the page, why it was picked, the change, the **baseline numbers** (the page's 28-day row in `pages_recent.csv`; the watched questions' status in `$V/summary.md`), the question IDs to watch, and shipped/indexing status.
 
 ## 11. Close
-Give a 5-line summary: last week's result, this week's change, what to watch, and whether the `/seo-kingdom:offsite` queue has new high-value targets.
+Give a 5-line summary: last week's result, this week's change, the site-level trend from `$O` table 0 (brand vs non-brand impressions, queries moving from 11–30 into the top 10, generative-AI clicks if reported), what to watch, and whether the `/seo-kingdom:offsite` queue has new high-value targets.
 If it hasn't been set up yet, suggest scheduling this skill weekly. The user decides.
 
 ## Rules
-- One page per week. If the user wants more, do the internal-link pass as a second item, not more pages.
+- One page per week. If the user wants more, do the internal-link pass as a second item, not more pages. The exception is new-domain mode's brand pages (step 4).
 - Never invent statistics, customer quotes or prices.
 - Never delete or redirect pages without explicit approval of each URL.

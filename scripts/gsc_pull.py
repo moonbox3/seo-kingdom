@@ -6,9 +6,19 @@
 
   uv run gsc_pull.py auth                    # one-time browser OAuth; token -> ~/.config/seo-kingdom/
   uv run gsc_pull.py properties              # list properties this Google account can see
-  uv run gsc_pull.py pull --site example.com # 16 months of query/page/query+page + 28d recent/prior pages
+  uv run gsc_pull.py pull --site example.com # 16 months of query/page/query+page + 28d recent/prior windows
 
-Writes $SEO_KINGDOM_HOME/sites/<domain>/data/gsc/<YYYY-MM-DD>/{queries,pages,query_page,pages_recent,pages_prior}.csv
+Writes $SEO_KINGDOM_HOME/sites/<domain>/data/gsc/<YYYY-MM-DD>/:
+  queries, pages, query_page           16 months
+  pages_recent, queries_recent,        last 28 days of data
+    query_page_recent
+  pages_prior, queries_prior           the 28 days before that
+  totals.csv                           site totals per window, for web search and, where the API
+                                       offers it, Google's generative AI features (AI Overviews and
+                                       AI Mode, reported as one number, without a position). Totals
+                                       include impressions from queries the per-query files leave out
+                                       (anonymised queries and rows past Google's reporting limits).
+  ai_pages_recent.csv                  generative-AI clicks/impressions per page, if the API allows it
 """
 import argparse
 import datetime as dt
@@ -22,6 +32,9 @@ SCOPES = ["https://www.googleapis.com/auth/webmasters.readonly"]
 SECRET = CONFIG_DIR / "gsc-client-secret.json"
 TOKEN = CONFIG_DIR / "gsc-token.json"
 FIELDS = ["query", "page", "clicks", "impressions", "ctr", "position"]
+# Search Analytics `scope` for Google's generative AI features (AI Overviews + AI Mode, one combined
+# number), added to the API in December 2026. Clicks, impressions and CTR only.
+AI_SCOPE = "generativeAi"
 
 
 def creds(interactive=False):
@@ -60,15 +73,17 @@ def service():
     return build("searchconsole", "v1", credentials=creds(), cache_discovery=False)
 
 
-def query(svc, prop, start, end, dims):
+def query(svc, prop, start, end, dims, scope=None):
     rows, start_row = [], 0
     while True:
         body = {"startDate": start.isoformat(), "endDate": end.isoformat(), "dimensions": dims,
                 "rowLimit": 25000, "startRow": start_row, "type": "web"}
+        if scope:
+            body["scope"] = scope
         resp = svc.searchanalytics().query(siteUrl=prop, body=body).execute()
         batch = resp.get("rows", [])
         for r in batch:
-            d = dict(zip(dims, r["keys"]))
+            d = dict(zip(dims, r.get("keys", [])))
             d.update({k: r.get(k, 0) for k in ("clicks", "impressions", "ctr", "position")})
             rows.append(d)
         if len(batch) < 25000:
@@ -102,18 +117,49 @@ def main():
     start = max(end - dt.timedelta(days=int(a.months * 30.4)), end - dt.timedelta(days=486))
     out = site_dir(a.site) / "data" / "gsc" / today()
 
+    recent = (end - dt.timedelta(days=27), end)
+    prior = (end - dt.timedelta(days=55), end - dt.timedelta(days=28))
     jobs = {
         "queries": (start, end, ["query"]),
         "pages": (start, end, ["page"]),
         "query_page": (start, end, ["query", "page"]),
-        "pages_recent": (end - dt.timedelta(days=27), end, ["page"]),
-        "pages_prior": (end - dt.timedelta(days=55), end - dt.timedelta(days=28), ["page"]),
+        "pages_recent": (*recent, ["page"]),
+        "pages_prior": (*prior, ["page"]),
+        "queries_recent": (*recent, ["query"]),
+        "queries_prior": (*prior, ["query"]),
+        "query_page_recent": (*recent, ["query", "page"]),
     }
     for name, (s, e, dims) in jobs.items():
         rows = query(svc, prop, s, e, dims)
         write_csv(out / f"{name}.csv", rows, [f for f in FIELDS if f in dims or f not in ("query", "page")])
-        print(f"{name:13s} {len(rows):>7,} rows  {s}..{e}")
-    (out / "RANGE.txt").write_text(f"property={prop}\nstart={start}\nend={end}\n")
+        print(f"{name:15s} {len(rows):>7,} rows  {s}..{e}")
+
+    totals = []
+    for window, (s, e) in (("recent", recent), ("prior", prior)):
+        for scope in ("web", AI_SCOPE):
+            try:
+                rows = query(svc, prop, s, e, [], scope=None if scope == "web" else scope)
+            except Exception as ex:  # older API surface or a property without AI data
+                if scope == AI_SCOPE:
+                    print(f"generative AI data not available for this property ({type(ex).__name__}); skipped")
+                    continue
+                raise
+            r = rows[0] if rows else {"clicks": 0, "impressions": 0, "ctr": 0}
+            totals.append({"window": window, "start": s, "end": e, "scope": scope,
+                           **{k: r.get(k, 0) for k in ("clicks", "impressions", "ctr")},
+                           # Google reports no average position for generative AI features
+                           "position": r.get("position", 0) if scope == "web" else ""})
+    write_csv(out / "totals.csv", totals, ["window", "start", "end", "scope", "clicks", "impressions", "ctr", "position"])
+    print(f"{'totals':15s} {len(totals):>7,} rows")
+    if any(t["scope"] == AI_SCOPE for t in totals):
+        try:
+            rows = query(svc, prop, *recent, ["page"], scope=AI_SCOPE)
+            write_csv(out / "ai_pages_recent.csv", rows, ["page", "clicks", "impressions", "ctr"])
+            print(f"{'ai_pages_recent':15s} {len(rows):>7,} rows")
+        except Exception as ex:
+            print(f"generative AI data per page not available ({type(ex).__name__}); skipped")
+    (out / "RANGE.txt").write_text(f"property={prop}\nstart={start}\nend={end}\n"
+                                   f"recent={recent[0]}..{recent[1]}\nprior={prior[0]}..{prior[1]}\n")
     print(out)
 
 
