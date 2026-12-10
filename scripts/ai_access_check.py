@@ -52,11 +52,26 @@ BOT_UAS = {
     "Claude-SearchBot": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Claude-SearchBot/1.0; +https://www.anthropic.com)",
     "PerplexityBot": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)",
 }
+# English plus the "updated / published" words of the other common site languages (es, pt, fr, de, it,
+# nl, ja, ko, zh). Pages that write only a bare date are caught by TIME_RE instead.
+DATE_WORDS = (r"updated|published|last modified|last updated|actualizad[oa]|última actualización|publicado|"
+              r"atualizad[oa]|mis à jour|mise à jour|publié|aktualisiert|stand|veröffentlicht|aggiornat[oa]|"
+              r"pubblicato|bijgewerkt|更新日|更新|公開日|업데이트|게시일|更新于|发布于")
 DATE_RE = re.compile(
-    r"(updated|published|last modified|last updated)[^.\n]{0,40}?"
+    rf"({DATE_WORDS})[^.\n]{{0,40}}?"
     r"(\d{4}-\d{2}-\d{2}|[A-Z][a-z]{2,8}\.? \d{1,2},? \d{4}|\d{1,2} [A-Z][a-z]{2,8} \d{4}|[A-Z][a-z]{2,8}\.? \d{4})",
     re.I,
 )
+# A visible <time datetime="YYYY-MM-DD"> element counts as a dated page in any language.
+TIME_RE = re.compile(r"<time\b[^>]*\bdatetime=[\"']?(\d{4}-\d{2}-\d{2})[^>]*>\s*[^<\s]", re.I)
+# Han and kana are written without spaces, so whitespace splitting counts a whole sentence as one word.
+# Count roughly one word per two of those characters (Hangul is space-separated and splits normally).
+CJK_RE = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
+
+
+def word_count(text: str) -> int:
+    cjk = len(CJK_RE.findall(text))
+    return len(CJK_RE.sub(" ", text).split()) + (cjk + 1) // 2
 
 
 def robots_rows(rp, urls):
@@ -94,12 +109,12 @@ def main():
         bot_status = {name: fetch(u, ua).status for name, ua in BOT_UAS.items()}
         p = parse(resp.body, resp.url or u)
         text = " ".join(p.text)
-        words = len(text.split())
+        words = word_count(text)
         sem = [t for t in ("nav", "header", "main", "article", "footer", "h1", "button") if p.tags.get(t)]
         missing_sem = [t for t in ("nav", "header", "main", "h1") if not p.tags.get(t)]
         # JS-app signature: little text plus a framework mount point or a pile of scripts
         shell = words < 150 and (p.spa_root or p.tags.get("script", 0) >= 3)
-        date_m = DATE_RE.search(text)
+        date_m = DATE_RE.search(text) or TIME_RE.search(resp.body)
         missing_expect = [e for e in a.expect if e not in resp.body]
         noindex = noindex_sources(resp, p) if resp.ok else []
         canon = canonical_problems(resp.url or u, p) if resp.ok else []
@@ -107,7 +122,7 @@ def main():
             "url": u, "status": resp.status, **bot_status,
             "noindex": "; ".join(noindex), "canonical": "; ".join(canon) or "ok",
             "raw_words": words, "semantic": ",".join(sem), "empty_shell": "YES" if shell else "",
-            "visible_date": date_m.group(0)[:50] if date_m else "",
+            "visible_date": (date_m.group(0) if date_m.re is DATE_RE else f"<time> {date_m.group(1)}")[:50] if date_m else "",
             "missing_expected": ", ".join(missing_expect),
         }
         page_rows.append(row)
@@ -131,7 +146,7 @@ def main():
         if missing_expect:
             problems.append(f"{u}: expected text not in raw HTML: {missing_expect}.")
         if not date_m:
-            problems.append(f"{u}: no visible 'updated/published <date>' text.")
+            problems.append(f"{u}: no visible 'updated/published <date>' text or <time datetime> element.")
 
     for r in rrows:
         if r["status"] != "BLOCKED":
