@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import gzip
 import io
+import re
 import urllib.error
 import xml.etree.ElementTree as ET
 import urllib.request
@@ -11,6 +12,8 @@ from urllib.parse import urljoin, urlparse
 
 BROWSER_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36"
 SPA_ROOTS = ("root", "app", "__next", "__nuxt", "svelte", "q-app")
+SKIP_TEXT = ("script", "style", "noscript", "template", "svg")
+VOID_TAGS = ("area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr")
 
 
 class Response:
@@ -88,7 +91,9 @@ class PageParser(HTMLParser):
     def __init__(self, base_url: str = ""):
         super().__init__(convert_charrefs=True)
         self.base = base_url
-        self.skip = 0
+        self._skip_tags: list[str] = []
+        self._time_date = ""
+        self.visible_time_date = ""
         self.text: list[str] = []
         self.tags: dict[str, int] = {}
         self.spa_root = False
@@ -120,21 +125,33 @@ class PageParser(HTMLParser):
                 self.links.append(urljoin(self.base, href).split("#", 1)[0])
         if tag == "script" and a.get("type", "").lower() == "application/ld+json":
             self._in_jsonld, self._buf = True, []
-        if tag in ("script", "style", "noscript", "template", "svg"):
-            self.skip += 1
+        if self._skip_tags:
+            # A nested tag of the same name must not close the hidden subtree early.
+            if tag == self._skip_tags[-1]:
+                self._skip_tags.append(tag)
+        elif tag in SKIP_TEXT or ("hidden" in a and tag not in VOID_TAGS):
+            self._skip_tags.append(tag)
+        elif tag == "time":
+            date = re.match(r"\d{4}-\d{2}-\d{2}", a.get("datetime", ""))
+            self._time_date = date.group() if date else ""
 
     def handle_endtag(self, tag):
         if tag == "script" and self._in_jsonld:
             self.jsonld.append("".join(self._buf))
             self._in_jsonld = False
-        if tag in ("script", "style", "noscript", "template", "svg") and self.skip:
-            self.skip -= 1
+        if self._skip_tags:
+            if tag == self._skip_tags[-1]:
+                self._skip_tags.pop()
+        elif tag == "time":
+            self._time_date = ""
 
     def handle_data(self, data):
         if self._in_jsonld:
             self._buf.append(data)
-        elif not self.skip and data.strip():
+        elif not self._skip_tags and data.strip():
             self.text.append(data.strip())
+            if self._time_date and not self.visible_time_date:
+                self.visible_time_date = self._time_date
 
 
 def parse(html: str, base_url: str = "") -> PageParser:
