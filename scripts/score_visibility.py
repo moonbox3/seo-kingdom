@@ -159,7 +159,7 @@ def main():
         for e in engines:
             now = best.get((e, q), "-")
             was = prev_best.get((e, q))
-            arrow = "" if not was or was == now else (" ↑" if RANK.get(now, 0) > RANK.get(was, 0) else " ↓")
+            arrow = "" if now == "-" or not was or was == now else (" ↑" if RANK.get(now, 0) > RANK.get(was, 0) else " ↓")
             row[e] = now + arrow
         grid.append(row)
 
