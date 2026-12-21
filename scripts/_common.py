@@ -82,6 +82,21 @@ def host_of(url: str) -> str:
     return h.lower().removeprefix("www.")
 
 
+def apple_app_id(url: str) -> str | None:
+    """Match the same Apple listing across storefronts and renamed slugs."""
+    if not isinstance(url, str):
+        return None
+    try:
+        parsed = urlparse(url)
+    except ValueError:
+        return None
+    if parsed.hostname == "apps.apple.com":
+        match = re.fullmatch(r"/(?:[a-zA-Z]{2}/)?app/(?:[^/]+/)?id([0-9]+)/?", parsed.path)
+        if match:
+            return match[1]
+    return None
+
+
 def host_matches(url: str, domain: str) -> bool:
     h, d = host_of(url), host_of(domain)
     return bool(h) and (h == d or h.endswith("." + d))

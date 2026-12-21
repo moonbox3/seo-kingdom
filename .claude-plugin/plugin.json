@@ -1,7 +1,7 @@
 {
   "name": "seo-kingdom",
-  "version": "0.3.0",
-  "description": "Weekly SEO and AI-visibility loop: site setup, Search Console opportunities, AI citation checks, off-site drafts.",
+  "version": "0.4.0",
+  "description": "Weekly SEO and AI-visibility loop: site setup, Search Console opportunities, AI citation checks, off-site drafts and optional iOS App Store optimization.",
   "author": { "name": "Evan Mattson" },
   "license": "MIT",
   "repository": "https://github.com/moonbox3/seo-kingdom",

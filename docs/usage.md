@@ -14,6 +14,7 @@ ai-visibility (baseline)
     |
     v
 weekly  <-- every week
+  |-- aso             (optional iOS audit and store performance report)
   |-- opportunities   (refresh Search Console data and work queues)
   |-- ai-visibility   (refresh AI answers and citations)
   |-- measure last week's change, pick ONE page, draft, wait for approval, apply, log
@@ -30,7 +31,7 @@ You can also run `opportunities` and `ai-visibility` on their own at any time.
 
 | file | what it is for |
 |---|---|
-| `site.json` | Settings: domain, Search Console property, brand names, competitors, sitemap, key URLs, profile URLs (G2, GitHub, ...), `repo` (path to your site's source, optional), `owned_urls`, `agent_install` |
+| `site.json` | Settings: domain, Search Console property, brand names, competitors, sitemap, key URLs, profile URLs (G2, GitHub, ...), `repo` (path to your site's source, optional), `owned_urls`, `agent_install`, optional `aso` |
 | `profile.md` | The facts: your one-sentence positioning, who it's for and not for, prices and limits with as-of dates, proof points, honest tradeoffs. Every draft and every AI answer is checked against it |
 | `questions.md` | The tracked questions (buyer questions and branded prompts) that `ai-visibility` asks every run |
 | `changelog.md` | One entry per weekly change, newest first, with baseline numbers so the next run can measure the result |
@@ -317,6 +318,18 @@ Web fetches of the cited pages and your profile pages, and web searches for Redd
 - Never sends email, posts, comments, submits forms, or creates accounts. You send everything yourself.
 - Never collects contact details beyond what the page itself publishes.
 - Never uses proof points that aren't in `profile.md`.
+
+## aso
+
+Ask for "audit the iOS App Store listing for example.com". For an existing site, add this top-level member to `site.json` with the real listing URL.
+
+```json
+"aso": {"enabled": true, "listing_url": "https://apps.apple.com/us/app/example/id123456789"}
+```
+
+Setup enables this for a confirmed iOS listing. Missing or disabled settings skip the workflow. The configured app ID also identifies owned AI citations across storefronts. Each site tracks one app.
+
+The [ASO skill](../skills/aso/SKILL.md) can start with the public listing. Supply App Store Connect exports and keyword tracker observations for weekly comparisons. The agent normalizes them into `data/aso/<numeric-id>/snapshots.json` using the skill's example. There is no automatic Apple sign-in or live rank feed. Run `python3 scripts/aso.py --site example.com` from the plugin root to regenerate `runs/<today>/aso.md`. The skill adds a separate `aso-review.md` with localized drafts and one experiment. Confirmed releases and follow-ups go into `data/aso/<numeric-id>/changes.md`. Nothing is submitted to Apple.
 
 ## agent-install-test
 

@@ -18,7 +18,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from _common import die, host_matches, host_of, load_site, md_table, site_dir, today, write_csv  # noqa: E402
+from _common import apple_app_id, die, host_matches, host_of, load_site, md_table, site_dir, today, write_csv  # noqa: E402
 
 RANK = {"missing": 0, "named": 1, "cited": 2, "recommended": 3}
 REQUIRED = {"id", "engine", "question_id", "question", "answer", "citations"}
@@ -73,10 +73,16 @@ def main():
         die(f"no *.jsonl results in {vdir}")
 
     owned = [u.lower() for u in cfg.get("owned_urls", []) if u]
+    aso = cfg.get("aso", {})
+    app_id = None
+    if isinstance(aso, dict) and aso.get("enabled") is True:
+        app_id = apple_app_id(aso.get("listing_url", ""))
 
     def is_own(url: str) -> bool:
         # the site itself, or another property you control (App Store listing, GitHub repo, ...)
-        return host_matches(url, cfg["domain"]) or any(o in url.lower() for o in owned)
+        return (host_matches(url, cfg["domain"])
+                or (app_id is not None and apple_app_id(url) == app_id)
+                or any(o in url.lower() for o in owned))
 
     brand = name_re(cfg["brand_names"])
     comps = {c: name_re([c]) for c in cfg["competitors"]}

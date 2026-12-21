@@ -37,6 +37,7 @@ Skill names below are the Claude Code commands. In Codex or Antigravity, ask for
 | `/seo-kingdom:ai-visibility` | buyer questions → OpenAI API + Claude subagents (+ optional browser sweep) → recommended / cited / named / missing | weekly (called by weekly) |
 | `/seo-kingdom:weekly` | **the main loop**: measure last change → pick ONE page → draft → approve → ship → changelog | weekly |
 | `/seo-kingdom:offsite` | drafts for listicle outreach, Reddit, profile consistency, YouTube (never sends) | every 2–4 weeks |
+| `/seo-kingdom:aso` | [iOS listing audit](skills/aso/SKILL.md), localized copy, screenshot review, store metrics and keyword ranks | optional, weekly |
 | `/seo-kingdom:agent-install-test` | can a clean coding agent install your product from your docs? | after doc changes |
 
 ## Prerequisites
@@ -91,7 +92,7 @@ Install the plugin with the Antigravity CLI (`agy`; see [Antigravity's getting s
 agy plugin install https://github.com/moonbox3/seo-kingdom
 ```
 
-`agy` converts the plugin and installs it to `~/.gemini/config/plugins/seo-kingdom`, where the Antigravity CLI, app and IDE all find it. Check it with `agy plugin list`: seo-kingdom should be enabled with 6 skills.
+`agy` converts the plugin and installs it to `~/.gemini/config/plugins/seo-kingdom`, where the Antigravity CLI, app and IDE all find it. Check it with `agy plugin list`: seo-kingdom should be enabled with 7 skills.
 
 Update (there is no `agy plugin update`, so reinstall):
 
@@ -144,6 +145,7 @@ Code runs from the installed plugin folder. Your per-site data lives outside it:
 ```
 ~/.seo-kingdom/sites/<domain>/
   site.json  profile.md  questions.md  changelog.md  citations.csv
+  data/aso/<app-id>/{snapshots.json, changes.md}   runs/<date>/{aso.md, aso-review.md}
   data/gsc/<date>/*.csv   data/bing/   runs/<date>/{opportunities.md, ai-access.md, visibility/…}
 ```
 

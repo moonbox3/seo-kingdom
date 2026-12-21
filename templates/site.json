@@ -33,5 +33,9 @@
     "docs_url": "",
     "task": "Install the product and run its hello-world example"
   },
-  "owned_urls": []
+  "owned_urls": [],
+  "aso": {
+    "enabled": false,
+    "listing_url": ""
+  }
 }
