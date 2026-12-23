@@ -1,11 +1,11 @@
 ---
 name: aso
-description: Audit an iOS App Store listing, draft localized metadata and screenshot changes, and track App Store Connect metrics and keyword rankings. Use for ASO, App Store optimization, listing reviews or weekly iOS performance.
+description: Audit an iOS App Store listing, draft localized metadata and screenshot changes, and track App Store Connect metrics and keyword rankings. Also plans and reviews small Apple Ads tests. Use for ASO, App Store optimization, listing reviews, Apple Ads or weekly iOS performance.
 ---
 
 # seo-kingdom:aso
 
-Drafts only. Never upload metadata, submit a release, change prices, contact reviewers or prompt users. No GSC or Apple credentials required.
+Drafts only. Never upload metadata, submit a release, change prices, contact reviewers, prompt users, or launch or change ads. No GSC or Apple credentials required.
 
 ## 1. Identify the app
 
@@ -43,5 +43,9 @@ Write `$S/runs/<today>/aso-review.md` with evidence links, storefront, locale, o
 3. Inspect the first three screenshots or previews at phone size when accessible. For each, record the benefit, readability, contrast and match to the real UI. Draft localized captions and a shot sequence using verified functionality. If images are unavailable, request assets for visual review and mark it pending.
 4. If review UX is available, check for a native review request after a successful task, without incentives, gating or sentiment screening. Otherwise mark timing unknown. Flag regional pricing for separate investigation only with local evidence and cost data.
 5. Pick one change with a rationale, baseline, primary metric, guardrail and follow-up date. Check downloads and downstream outcomes alongside ranks. Distinguish observed changes from causation. Keep proposals in the review. Only after confirmed release, append the date, storefront, locale, before/after, baseline, source and follow-up to the app's `changes.md`. Append results there when comparable data arrives. Keep the website changelog separate.
+
+## 4. Apple Ads (only if used)
+
+If the app's folder has `ads.md`, or the user asks about ads, follow [the Apple Ads checklist](references/apple-ads.md). While a campaign runs, its one ad change replaces this week's listing experiment. Otherwise skip this step silently.
 
 Reference [Apple search](https://developer.apple.com/app-store/search/), [product page](https://developer.apple.com/app-store/product-page/) and [field specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/).

@@ -37,7 +37,7 @@ Skill names below are the Claude Code commands. In Codex or Antigravity, ask for
 | `/seo-kingdom:ai-visibility` | buyer questions → OpenAI API + Claude subagents (+ optional browser sweep) → recommended / cited / named / missing | weekly (called by weekly) |
 | `/seo-kingdom:weekly` | **the main loop**: measure last change → pick ONE page → draft → approve → ship → changelog | weekly |
 | `/seo-kingdom:offsite` | drafts for listicle outreach, Reddit, profile consistency, YouTube (never sends) | every 2–4 weeks |
-| `/seo-kingdom:aso` | [iOS listing audit](skills/aso/SKILL.md), localized copy, screenshot review, store metrics and keyword ranks | optional, weekly |
+| `/seo-kingdom:aso` | [iOS listing audit](skills/aso/SKILL.md), localized copy, screenshot review, store metrics, keyword ranks and small [Apple Ads tests](skills/aso/references/apple-ads.md) | optional, weekly |
 | `/seo-kingdom:agent-install-test` | can a clean coding agent install your product from your docs? | after doc changes |
 
 ## Prerequisites
@@ -145,7 +145,7 @@ Code runs from the installed plugin folder. Your per-site data lives outside it:
 ```
 ~/.seo-kingdom/sites/<domain>/
   site.json  profile.md  questions.md  changelog.md  citations.csv
-  data/aso/<app-id>/{snapshots.json, changes.md}   runs/<date>/{aso.md, aso-review.md}
+  data/aso/<app-id>/{snapshots.json, changes.md, ads.md, ads/<date>/*.csv}   runs/<date>/{aso.md, aso-review.md}
   data/gsc/<date>/*.csv   data/bing/   runs/<date>/{opportunities.md, ai-access.md, visibility/…}
 ```
 

@@ -331,6 +331,8 @@ Setup enables this for a confirmed iOS listing. Missing or disabled settings ski
 
 The [ASO skill](../skills/aso/SKILL.md) can start with the public listing. Supply App Store Connect exports and keyword tracker observations for weekly comparisons. The agent normalizes them into `data/aso/<numeric-id>/snapshots.json` using the skill's example. There is no automatic Apple sign-in or live rank feed. Run `python3 scripts/aso.py --site example.com` from the plugin root to regenerate `runs/<today>/aso.md`. The skill adds a separate `aso-review.md` with localized drafts and one experiment. Confirmed releases and follow-ups go into `data/aso/<numeric-id>/changes.md`. Nothing is submitted to Apple.
 
+**Apple Ads (optional).** Ask to "plan an Apple Ads test for example.com". The [checklist](../skills/aso/references/apple-ads.md) covers setup, a hard spending cap and the weekly review. The plan and log live in `data/aso/<numeric-id>/ads.md`, and you save each week's keyword report in `data/aso/<numeric-id>/ads/<date>/`. The agent proposes one ad change a week and never signs in to Apple Ads, launches a campaign or raises spending. You make every change yourself.
+
 ## agent-install-test
 
 ### When to run

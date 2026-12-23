@@ -18,7 +18,7 @@ If the user didn't name a site, list `$D/sites/*/` and ask which one.
 ## 1. Load context
 Read `$S/site.json`, `$S/profile.md`, and the top entry of `$S/changelog.md`.
 
-If `aso.enabled` is true, run [aso](../aso/SKILL.md) in weekly mode before web work. Include a separate App Store section with the report path, latest period, rank movement, impressions, downloads, conversion and next experiment or missing evidence. Surface it before the web approval gate. Missing or invalid store inputs never block web work. Keep ASO drafts out of the one-page selection and website changelog. Skip silently for missing or disabled ASO.
+If `aso.enabled` is true, run [aso](../aso/SKILL.md) in weekly mode before web work. Include a separate App Store section with the report path, latest period, rank movement, impressions, downloads, conversion and next experiment or missing evidence. If the app has an `ads.md`, add Apple Ads spend against its cap, downloads and the proposed ad change. Surface it before the web approval gate. Missing or invalid store inputs never block web work. Keep ASO drafts out of the one-page selection and website changelog. Skip silently for missing or disabled ASO.
 
 ## 2. Refresh data (skip any step that already ran in the last 6 days)
 - `/seo-kingdom:opportunities` steps 1–2 → `runs/<today>/opportunities.md`. If the newest `$S/runs/<date>/opportunities.md` is 6 days old or less, reuse it instead. Either way, `O` is the file used, and "opportunities table N" below means a table in `$O`:
